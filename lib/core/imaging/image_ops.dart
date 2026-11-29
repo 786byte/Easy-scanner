@@ -4,11 +4,17 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
+import 'book_tools.dart';
+import 'cv_utils.dart';
+import 'edge_detect.dart';
+import 'finger_removal.dart';
+
 /// Pure-Dart image processing for scanned pages (no OpenCV).
 /// Every public entry point runs in a background isolate so the UI never
 /// freezes.
 
-enum PageFilter { original, grayscale, bw, enhance }
+/// enhance = "Magic color", brighten = "Lighten" (whitens the paper).
+enum PageFilter { original, enhance, brighten, grayscale, bw }
 
 /// Longest side of the stored working image. ~190 dpi on an A4 page:
 /// sharp text, small files, modest memory use on low-end phones.
@@ -64,11 +70,19 @@ NormalizedImage normalizeImageSync(Uint8List bytes) {
 /// [rotation] is clockwise degrees (0/90/180/270). [quad] holds 8 values,
 /// the normalized x,y of the corners TL, TR, BR, BL in the *rotated* image,
 /// or null for the full image.
+///
+/// [brightness] and [contrast] range from -100 to 100. [removeHands]
+/// paints out fingers at the page edges, [flatten] straightens the curved
+/// edges of book pages.
 Future<ProcessedImage> processImage({
   required Uint8List srcJpg,
   required int rotation,
   required List<double>? quad,
   required PageFilter filter,
+  int brightness = 0,
+  int contrast = 0,
+  bool removeHands = false,
+  bool flatten = false,
   int quality = 88,
   bool withThumb = true,
 }) {
@@ -78,6 +92,10 @@ Future<ProcessedImage> processImage({
       rotation: rotation,
       quad: quad,
       filter: filter,
+      brightness: brightness,
+      contrast: contrast,
+      removeHands: removeHands,
+      flatten: flatten,
       quality: quality,
       withThumb: withThumb,
     ),
@@ -89,6 +107,10 @@ ProcessedImage processImageSync({
   required int rotation,
   required List<double>? quad,
   required PageFilter filter,
+  int brightness = 0,
+  int contrast = 0,
+  bool removeHands = false,
+  bool flatten = false,
   int quality = 88,
   bool withThumb = true,
 }) {
@@ -100,7 +122,10 @@ ProcessedImage processImageSync({
   if (quad != null && !isFullQuad(quad)) {
     image = warpPerspective(image, quad);
   }
-  applyFilter(image, filter);
+  if (flatten) image = flattenPage(image);
+  if (removeHands) removeFingers(image);
+  applyFilter(image, filter, brightness: brightness);
+  if (filter != PageFilter.bw) applyAdjust(image, brightness, contrast);
   final jpg = img.encodeJpg(image, quality: quality);
   Uint8List? thumb;
   if (withThumb) {
@@ -204,64 +229,23 @@ img.Image warpPerspective(img.Image src, List<double> q) {
   );
 }
 
-/// Solves the 8 homography coefficients mapping (x,y) -> (u,v).
 List<double> _homography(
   List<double> xs,
   List<double> ys,
   List<double> us,
   List<double> vs,
 ) {
-  final a = List.generate(8, (_) => List<double>.filled(9, 0));
-  for (var i = 0; i < 4; i++) {
-    final x = xs[i], y = ys[i], u = us[i], v = vs[i];
-    a[i * 2]
-      ..[0] = x
-      ..[1] = y
-      ..[2] = 1
-      ..[6] = -u * x
-      ..[7] = -u * y
-      ..[8] = u;
-    a[i * 2 + 1]
-      ..[3] = x
-      ..[4] = y
-      ..[5] = 1
-      ..[6] = -v * x
-      ..[7] = -v * y
-      ..[8] = v;
-  }
-  // Gaussian elimination with partial pivoting.
-  for (var col = 0; col < 8; col++) {
-    var pivot = col;
-    for (var r = col + 1; r < 8; r++) {
-      if (a[r][col].abs() > a[pivot][col].abs()) pivot = r;
-    }
-    final tmp = a[col];
-    a[col] = a[pivot];
-    a[pivot] = tmp;
-    final p = a[col][col];
-    if (p.abs() < 1e-12) {
-      throw const FormatException('Degenerate crop');
-    }
-    for (var k = col; k < 9; k++) {
-      a[col][k] /= p;
-    }
-    for (var r = 0; r < 8; r++) {
-      if (r == col) continue;
-      final f = a[r][col];
-      if (f == 0) continue;
-      for (var k = col; k < 9; k++) {
-        a[r][k] -= f * a[col][k];
-      }
-    }
-  }
-  return List<double>.generate(8, (i) => a[i][8]);
+  final h = solveHomography(xs, ys, us, vs);
+  if (h == null) throw const FormatException('Degenerate crop');
+  return h;
 }
 
 // ---------------------------------------------------------------------------
 // Filters (operate in place on an RGB8 image)
 // ---------------------------------------------------------------------------
 
-void applyFilter(img.Image image, PageFilter filter) {
+/// [brightness] only matters for B&W, where it moves the threshold.
+void applyFilter(img.Image image, PageFilter filter, {int brightness = 0}) {
   if (filter == PageFilter.original) return;
   final b = image.getBytes(order: img.ChannelOrder.rgb);
   final w = image.width, h = image.height;
@@ -271,9 +255,11 @@ void applyFilter(img.Image image, PageFilter filter) {
     case PageFilter.grayscale:
       _grayscale(b);
     case PageFilter.bw:
-      _blackWhite(b, w, h);
+      _blackWhite(b, w, h, brightness);
     case PageFilter.enhance:
       _enhance(b, w, h);
+    case PageFilter.brighten:
+      _brighten(b, w, h);
   }
   // getBytes returns the image's own buffer for RGB8 images, but write
   // back explicitly in case a copy was returned.
@@ -361,7 +347,9 @@ void _grayscale(Uint8List b) {
 
 /// Adaptive (Bradley-style) threshold: crisp black text on white paper,
 /// robust to uneven lighting and shadows.
-void _blackWhite(Uint8List b, int w, int h) {
+void _blackWhite(Uint8List b, int w, int h, int brightness) {
+  // Brighter -> fewer pixels turn black.
+  final k = 0.86 - brightness.clamp(-100, 100) * 0.0012;
   final lum = _luminance(b);
   final lm = _localMean(lum, w, h, math.max(8, math.max(w, h) ~/ 16));
   final mean = lm.mean, sw = lm.sw, f = lm.f;
@@ -370,7 +358,7 @@ void _blackWhite(Uint8List b, int w, int h) {
     for (var x = 0; x < w; x++) {
       final i = y * w + x;
       final l = lum[i];
-      final v = (l < mean[row + x ~/ f] * 0.86 || l < 45) ? 0 : 255;
+      final v = (l < mean[row + x ~/ f] * k || l < 45) ? 0 : 255;
       final j = i * 3;
       b[j] = v;
       b[j + 1] = v;
@@ -410,4 +398,103 @@ int _enhanceChannel(double c, double l) {
   if (v < 0) return 0;
   if (v > 255) return 255;
   return v.round();
+}
+
+/// "Lighten": evens out lighting and pushes the paper to clean white while
+/// keeping text and colours natural (gentler than Magic color).
+void _brighten(Uint8List b, int w, int h) {
+  final lum = _luminance(b);
+  final lm = _localMean(lum, w, h, math.max(16, math.max(w, h) ~/ 8));
+  final mean = lm.mean, sw = lm.sw, f = lm.f;
+  final gamma = Uint8List(256);
+  for (var v = 0; v < 256; v++) {
+    gamma[v] = (255 * math.pow(v / 255, 0.8)).round().clamp(0, 255);
+  }
+  for (var y = 0; y < h; y++) {
+    final row = (y ~/ f) * sw;
+    for (var x = 0; x < w; x++) {
+      final m = mean[row + x ~/ f];
+      var scale = 250.0 / (m < 1 ? 1 : m);
+      if (scale < 1.0) scale = 1.0;
+      if (scale > 2.4) scale = 2.4;
+      final j = (y * w + x) * 3;
+      for (var c = 0; c < 3; c++) {
+        final v = (b[j + c] * scale).round();
+        b[j + c] = gamma[v > 255 ? 255 : v];
+      }
+    }
+  }
+}
+
+/// Brightness / contrast (-100..100 each) through a lookup table.
+void applyAdjust(img.Image image, int brightness, int contrast) {
+  if (brightness == 0 && contrast == 0) return;
+  final br = brightness.clamp(-100, 100);
+  final ct = contrast.clamp(-100, 100);
+  final factor = ct >= 0 ? 1 + ct / 100 * 1.2 : 1 + ct / 100 * 0.7;
+  final lut = Uint8List(256);
+  for (var v = 0; v < 256; v++) {
+    final x = (v - 128) * factor + 128 + br * 1.1;
+    lut[v] = x < 0 ? 0 : (x > 255 ? 255 : x.round());
+  }
+  final b = image.getBytes(order: img.ChannelOrder.rgb);
+  for (var i = 0; i < b.length; i++) {
+    b[i] = lut[b[i]];
+  }
+  final dst = image.getBytes(order: img.ChannelOrder.rgb);
+  if (!identical(dst, b)) {
+    var i = 0;
+    for (final p in image) {
+      p
+        ..r = b[i]
+        ..g = b[i + 1]
+        ..b = b[i + 2];
+      i += 3;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Book spreads
+// ---------------------------------------------------------------------------
+
+class SpreadAnalysis {
+  SpreadAnalysis(this.quad, this.left, this.right, this.detected);
+
+  /// Whole book (or full image when nothing was detected).
+  final List<double> quad;
+
+  /// Left and right page quads, split at the spine.
+  final List<double> left;
+  final List<double> right;
+  final bool detected;
+}
+
+/// Detects the open book and splits it at the spine into two page quads.
+Future<SpreadAnalysis> analyzeSpread(Uint8List previewJpg) =>
+    Isolate.run(() => analyzeSpreadSync(previewJpg));
+
+SpreadAnalysis analyzeSpreadSync(Uint8List previewJpg) {
+  var image = img.decodeJpg(previewJpg);
+  if (image == null) throw const FormatException('Corrupt image');
+  image = _toRgb8(image);
+  final found = detectDocumentInImage(image, book: true);
+  final quad = found ?? const [0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0];
+  final warped = isFullQuad(quad) ? image : warpPerspective(image, quad);
+  final s = findSpine(warped);
+  // Trim the dark gutter shadow off both inner page edges.
+  const gap = 0.015;
+  final lt = mapUnitToQuad(quad, s - gap, 0);
+  final lb = mapUnitToQuad(quad, s - gap, 1);
+  final rt = mapUnitToQuad(quad, s + gap, 0);
+  final rb = mapUnitToQuad(quad, s + gap, 1);
+  final left = [
+    quad[0], quad[1], lt.x, lt.y, lb.x, lb.y, quad[6], quad[7],
+  ];
+  final right = [
+    rt.x, rt.y, quad[2], quad[3], quad[4], quad[5], rb.x, rb.y,
+  ];
+  List<double> clamp(List<double> q) =>
+      [for (final v in q) v.clamp(0.0, 1.0)];
+  return SpreadAnalysis(clamp(quad), clamp(left), clamp(right), found != null);
 }

@@ -4,7 +4,9 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-enum PdfPageSize { a4, letter, fit }
+/// auto: pages shaped roughly like paper are snapped to A4 (or Legal) and
+/// filled edge to edge; receipts, cards etc. keep their own shape.
+enum PdfPageSize { auto, a4, letter, fit }
 
 /// Builds PDFs from JPEG pages. JPEG data is embedded as-is (no
 /// re-encoding), so quality is preserved and it is fast.
@@ -13,7 +15,7 @@ class PdfBuilder {
 
   static Future<Uint8List> fromJpegs(
     List<Uint8List> jpegs, {
-    PdfPageSize size = PdfPageSize.a4,
+    PdfPageSize size = PdfPageSize.auto,
     String title = 'ScanKit document',
   }) {
     return Isolate.run(() => fromJpegsSync(jpegs, size: size, title: title));
@@ -21,7 +23,7 @@ class PdfBuilder {
 
   static Future<Uint8List> fromJpegsSync(
     List<Uint8List> jpegs, {
-    PdfPageSize size = PdfPageSize.a4,
+    PdfPageSize size = PdfPageSize.auto,
     String title = 'ScanKit document',
   }) async {
     final doc = pw.Document(
@@ -37,7 +39,20 @@ class PdfBuilder {
       final landscape = iw > ih;
 
       PdfPageFormat format;
+      var fill = false;
       switch (size) {
+        case PdfPageSize.auto:
+          final ratio = landscape ? iw / ih : ih / iw;
+          if (ratio >= 1.2 && ratio <= 1.75) {
+            final base =
+                ratio > 1.55 ? PdfPageFormat.legal : PdfPageFormat.a4;
+            format = landscape ? base.landscape : base;
+            fill = true; // stretch slightly so the page fills the sheet
+          } else {
+            final longest = PdfPageFormat.a4.height;
+            final scale = longest / (landscape ? iw : ih);
+            format = PdfPageFormat(iw * scale, ih * scale);
+          }
         case PdfPageSize.a4:
           format = landscape ? PdfPageFormat.a4.landscape : PdfPageFormat.a4;
         case PdfPageSize.letter:
@@ -60,7 +75,12 @@ class PdfBuilder {
             marginBottom: 0,
           ),
           build: (_) => pw.Center(
-            child: pw.Image(image, fit: pw.BoxFit.contain),
+            child: pw.Image(
+              image,
+              fit: fill ? pw.BoxFit.fill : pw.BoxFit.contain,
+              width: fill ? format.width : null,
+              height: fill ? format.height : null,
+            ),
           ),
         ),
       );

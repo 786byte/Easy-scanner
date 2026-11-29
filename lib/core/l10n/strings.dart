@@ -87,6 +87,26 @@ class AppStrings {
     required this.nameEmpty,
     required this.couldNotLoadImage,
     required this.backToHome,
+    required this.toolBook,
+    required this.toolBookDesc,
+    required this.autoDetect,
+    required this.noDocFound,
+    required this.filterBrighten,
+    required this.adjust,
+    required this.brightness,
+    required this.contrast,
+    required this.removeHands,
+    required this.removeHandsDesc,
+    required this.flattenCurves,
+    required this.flattenDesc,
+    required this.applyToAll,
+    required this.appliedToAll,
+    required this.autoCrop,
+    required this.autoCropDesc,
+    required this.splitPages,
+    required this.sizeAuto,
+    required this.bookHint,
+    required this.reset,
   });
 
   final String appName;
@@ -173,6 +193,26 @@ class AppStrings {
   final String nameEmpty;
   final String couldNotLoadImage;
   final String backToHome;
+  final String toolBook;
+  final String toolBookDesc;
+  final String autoDetect;
+  final String noDocFound;
+  final String filterBrighten;
+  final String adjust;
+  final String brightness;
+  final String contrast;
+  final String removeHands;
+  final String removeHandsDesc;
+  final String flattenCurves;
+  final String flattenDesc;
+  final String applyToAll;
+  final String appliedToAll;
+  final String autoCrop;
+  final String autoCropDesc;
+  final String splitPages;
+  final String sizeAuto;
+  final String bookHint;
+  final String reset;
 
   static AppStrings of(String languageCode) =>
       languageCode == 'bn' ? bn : en;
@@ -222,7 +262,7 @@ class AppStrings {
     filterOriginal: 'Original',
     filterGray: 'Grayscale',
     filterBw: 'B&W',
-    filterEnhance: 'Enhance',
+    filterEnhance: 'Magic color',
     processing: 'Processing…',
     processingOf: (c, t) => 'Processing $c of $t…',
     creatingPdf: 'Creating PDF…',
@@ -263,6 +303,26 @@ class AppStrings {
     nameEmpty: 'Please enter a name',
     couldNotLoadImage: 'Could not load this image',
     backToHome: 'Back to home',
+    toolBook: 'Book scan',
+    toolBookDesc: '2 pages at once, flattened',
+    autoDetect: 'Auto',
+    noDocFound: 'No page edges found. Adjust the corners by hand.',
+    filterBrighten: 'Brighten',
+    adjust: 'Adjust',
+    brightness: 'Brightness',
+    contrast: 'Contrast',
+    removeHands: 'Remove fingers',
+    removeHandsDesc: 'Paint out fingers holding the page edges',
+    flattenCurves: 'Flatten curved page',
+    flattenDesc: 'Straighten the curve near a book spine',
+    applyToAll: 'Apply to all pages',
+    appliedToAll: 'Applied to all pages',
+    autoCrop: 'Auto crop',
+    autoCropDesc: 'Detect page edges automatically after capture',
+    splitPages: 'Split into 2 pages',
+    sizeAuto: 'Auto',
+    bookHint: 'Open the book flat and capture both pages in one photo. ScanKit splits, flattens and cleans them.',
+    reset: 'Reset',
   );
 
   static final bn = AppStrings._(
@@ -310,7 +370,7 @@ class AppStrings {
     filterOriginal: 'আসল',
     filterGray: 'গ্রেস্কেল',
     filterBw: 'সাদা-কালো',
-    filterEnhance: 'উজ্জ্বল',
+    filterEnhance: 'ম্যাজিক কালার',
     processing: 'প্রসেস হচ্ছে…',
     processingOf: (c, t) => '$t এর মধ্যে $c প্রসেস হচ্ছে…',
     creatingPdf: 'পিডিএফ তৈরি হচ্ছে…',
@@ -351,5 +411,25 @@ class AppStrings {
     nameEmpty: 'একটি নাম লিখুন',
     couldNotLoadImage: 'ছবিটি লোড করা যায়নি',
     backToHome: 'হোমে ফিরুন',
+    toolBook: 'বই স্ক্যান',
+    toolBookDesc: 'একসাথে ২ পৃষ্ঠা, সোজা করা',
+    autoDetect: 'অটো',
+    noDocFound: 'পৃষ্ঠার কিনারা পাওয়া যায়নি। কোণাগুলো হাতে ঠিক করুন।',
+    filterBrighten: 'উজ্জ্বল',
+    adjust: 'সমন্বয়',
+    brightness: 'উজ্জ্বলতা',
+    contrast: 'কনট্রাস্ট',
+    removeHands: 'আঙুল মুছুন',
+    removeHandsDesc: 'পৃষ্ঠার কিনারায় ধরা আঙুল মুছে দেয়',
+    flattenCurves: 'বাঁকা পৃষ্ঠা সোজা করুন',
+    flattenDesc: 'বইয়ের মাঝের বাঁক সোজা করে',
+    applyToAll: 'সব পৃষ্ঠায় প্রয়োগ',
+    appliedToAll: 'সব পৃষ্ঠায় প্রয়োগ হয়েছে',
+    autoCrop: 'অটো ক্রপ',
+    autoCropDesc: 'ছবি তোলার পর পৃষ্ঠার কিনারা নিজে থেকে খুঁজে নেয়',
+    splitPages: '২ পৃষ্ঠায় ভাগ করুন',
+    sizeAuto: 'অটো',
+    bookHint: 'বইটি খুলে সমান করে রাখুন এবং এক ছবিতে দুই পৃষ্ঠা তুলুন। ScanKit নিজে ভাগ করবে, সোজা করবে ও পরিষ্কার করবে।',
+    reset: 'রিসেট',
   );
 }

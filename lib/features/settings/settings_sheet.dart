@@ -6,6 +6,7 @@ Future<void> showSettingsSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (_) => const _SettingsSheet(),
   );
 }
@@ -19,55 +20,65 @@ class _SettingsSheet extends StatelessWidget {
     final s = settings.strings;
     final text = Theme.of(context).textTheme;
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(s.settings, style: text.titleLarge),
-            const SizedBox(height: 20),
-            Text(s.theme, style: text.labelLarge),
-            const SizedBox(height: 8),
-            SegmentedButton<ThemeMode>(
-              segments: [
-                ButtonSegment(
-                  value: ThemeMode.system,
-                  icon: const Icon(Icons.brightness_auto),
-                  label: Text(s.themeSystem),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.light,
-                  icon: const Icon(Icons.light_mode),
-                  label: Text(s.themeLight),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.dark,
-                  icon: const Icon(Icons.dark_mode),
-                  label: Text(s.themeDark),
-                ),
-              ],
-              selected: {settings.themeMode},
-              onSelectionChanged: (v) => settings.setThemeMode(v.first),
-            ),
-            const SizedBox(height: 20),
-            Text(s.language, style: text.labelLarge),
-            const SizedBox(height: 8),
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'en', label: Text('English')),
-                ButtonSegment(value: 'bn', label: Text('বাংলা')),
-              ],
-              selected: {settings.languageCode},
-              onSelectionChanged: (v) => settings.setLanguage(v.first),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'ScanKit 1.0.0\n${s.offlineNote}',
-              textAlign: TextAlign.center,
-              style: text.bodySmall,
-            ),
-          ],
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(s.settings, style: text.titleLarge),
+              const SizedBox(height: 20),
+              Text(s.theme, style: text.labelLarge),
+              const SizedBox(height: 8),
+              SegmentedButton<ThemeMode>(
+                segments: [
+                  ButtonSegment(
+                    value: ThemeMode.system,
+                    icon: const Icon(Icons.brightness_auto),
+                    label: Text(s.themeSystem),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.light,
+                    icon: const Icon(Icons.light_mode),
+                    label: Text(s.themeLight),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.dark,
+                    icon: const Icon(Icons.dark_mode),
+                    label: Text(s.themeDark),
+                  ),
+                ],
+                selected: {settings.themeMode},
+                onSelectionChanged: (v) => settings.setThemeMode(v.first),
+              ),
+              const SizedBox(height: 20),
+              Text(s.language, style: text.labelLarge),
+              const SizedBox(height: 8),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'en', label: Text('English')),
+                  ButtonSegment(value: 'bn', label: Text('বাংলা')),
+                ],
+                selected: {settings.languageCode},
+                onSelectionChanged: (v) => settings.setLanguage(v.first),
+              ),
+              const SizedBox(height: 12),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(s.autoCrop),
+                subtitle: Text(s.autoCropDesc),
+                value: settings.autoCrop,
+                onChanged: settings.setAutoCrop,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'ScanKit 1.1.0\n${s.offlineNote}',
+                textAlign: TextAlign.center,
+                style: text.bodySmall,
+              ),
+            ],
+          ),
         ),
       ),
     );

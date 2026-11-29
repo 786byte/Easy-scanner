@@ -15,8 +15,13 @@ No login · No ads · No cloud · No storage permission.
 | 1 | Drag-and-drop page reorder | ✅ |
 | 1 | Share, open, save to device ("Save as"), rename, delete | ✅ |
 | 1 | Material 3, light/dark mode, English / বাংলা toggle | ✅ |
+| 1.1 | **Auto crop**: automatic page edge detection (ignores hands holding the page) | ✅ |
+| 1.1 | **Remove fingers**: paints out fingers holding the page edges | ✅ |
+| 1.1 | **Book scan**: one photo of an open book → 2 pages, split at the spine, curves flattened, gutter trimmed | ✅ |
+| 1.1 | **Brighten** filter + **Magic color**, brightness/contrast sliders, apply to all pages | ✅ |
+| 1.1 | **Auto page size**: paper-shaped pages become exact A4 (or Legal) sheets | ✅ |
 | 2 | Merge, Split, Compress, Reorder/Rotate/Delete pages, N-up, Manual layout, Page zoom | ⏳ next |
-| 3 | PDF → JPG/PNG, OCR, auto edge detection | ⏳ later |
+| 3 | PDF → JPG/PNG, OCR | ⏳ later |
 
 ## Install the ready APK
 
@@ -61,7 +66,11 @@ keyPassword=...
 lib/
   main.dart, app.dart
   core/
-    imaging/image_ops.dart     # perspective warp, filters (pure Dart, run in isolates)
+    imaging/image_ops.dart     # pipeline: rotate, warp, flatten, fingers, filters, adjust
+    imaging/edge_detect.dart   # automatic page detection (auto crop)
+    imaging/book_tools.dart    # spine detection, curved-page flattening
+    imaging/finger_removal.dart
+    imaging/cv_utils.dart      # blur, Otsu, morphology, components, hull...
     pdf/pdf_builder.dart       # JPEG pages -> PDF (no re-encoding)
     storage/file_store.dart    # app library, share, open, Save-as
     l10n/strings.dart          # English + Bangla strings

@@ -63,6 +63,13 @@ class _HomeScreenState extends State<HomeScreen> {
           onTap: () => _push(const ScanSessionScreen(start: ScanStart.camera)),
         ),
         ToolInfo(
+          icon: Icons.auto_stories_outlined,
+          title: s.toolBook,
+          subtitle: s.toolBookDesc,
+          color: const Color(0xFF5E35B1),
+          onTap: () => _push(const ScanSessionScreen(book: true)),
+        ),
+        ToolInfo(
           icon: Icons.image_outlined,
           title: s.toolImageToPdf,
           subtitle: s.toolImageToPdfDesc,

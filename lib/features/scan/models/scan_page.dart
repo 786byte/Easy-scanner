@@ -18,6 +18,10 @@ class ScanPage {
     this.rotation = 0,
     List<double>? quad,
     this.filter = PageFilter.original,
+    this.brightness = 0,
+    this.contrast = 0,
+    this.removeHands = false,
+    this.flatten = false,
   }) : quad = List.of(quad ?? kFullQuad);
 
   final String id;
@@ -36,6 +40,16 @@ class ScanPage {
   /// Crop corners TL, TR, BR, BL as normalized x,y in the rotated image.
   List<double> quad;
   PageFilter filter;
+
+  /// -100..100
+  int brightness;
+  int contrast;
+
+  /// Paint out fingers at the page edges.
+  bool removeHands;
+
+  /// Straighten curved book pages.
+  bool flatten;
 
   /// Processed result (rotated + cropped + filtered) and its thumbnail.
   String outPath;

@@ -5,14 +5,21 @@ import '../l10n/strings.dart';
 
 /// Holds user preferences (theme + language) and persists them locally.
 class SettingsController extends ChangeNotifier {
-  SettingsController._(this._prefs, this._themeMode, this._languageCode);
+  SettingsController._(
+    this._prefs,
+    this._themeMode,
+    this._languageCode,
+    this._autoCrop,
+  );
 
   static const _kTheme = 'theme_mode';
   static const _kLang = 'language';
+  static const _kAutoCrop = 'auto_crop';
 
   final SharedPreferences _prefs;
   ThemeMode _themeMode;
   String _languageCode;
+  bool _autoCrop;
 
   static Future<SettingsController> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -22,7 +29,18 @@ class SettingsController extends ChangeNotifier {
       prefs,
       ThemeMode.values[themeIndex.clamp(0, ThemeMode.values.length - 1)],
       lang == 'bn' ? 'bn' : 'en',
+      prefs.getBool(_kAutoCrop) ?? true,
     );
+  }
+
+  /// Detect page edges automatically when a page is added.
+  bool get autoCrop => _autoCrop;
+
+  Future<void> setAutoCrop(bool value) async {
+    if (value == _autoCrop) return;
+    _autoCrop = value;
+    notifyListeners();
+    await _prefs.setBool(_kAutoCrop, value);
   }
 
   ThemeMode get themeMode => _themeMode;

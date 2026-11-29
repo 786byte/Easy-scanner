@@ -24,6 +24,7 @@ class ScanSessionScreen extends StatefulWidget {
     super.key,
     this.start = ScanStart.none,
     this.imageToPdf = false,
+    this.book = false,
     this.initialPaths = const [],
   });
 
@@ -31,6 +32,10 @@ class ScanSessionScreen extends StatefulWidget {
 
   /// True for the "Image to PDF" tool (only changes title).
   final bool imageToPdf;
+
+  /// Book mode: each photo is a two-page spread that gets split, flattened
+  /// and cleaned of fingers.
+  final bool book;
 
   /// Images recovered after Android killed the app during capture.
   final List<String> initialPaths;
@@ -42,6 +47,7 @@ class ScanSessionScreen extends StatefulWidget {
 class _ScanSessionScreenState extends State<ScanSessionScreen> {
   final _picker = ImagePicker();
   ScanSession? _session;
+  bool _splitPages = true;
 
   @override
   void initState() {
@@ -87,7 +93,8 @@ class _ScanSessionScreenState extends State<ScanSessionScreen> {
     }
     if (shot == null || !mounted) return;
     final pages = await _addFiles([shot]);
-    if (pages.isNotEmpty && mounted) await _edit(pages.first);
+    // Book spreads are auto-processed; single pages open the editor.
+    if (pages.length == 1 && mounted) await _edit(pages.first);
   }
 
   Future<void> _fromGallery() async {
@@ -111,6 +118,7 @@ class _ScanSessionScreenState extends State<ScanSessionScreen> {
     final session = _session;
     if (session == null) return [];
     final s = context.s;
+    final autoCrop = context.settings.autoCrop;
     final added = <ScanPage>[];
     var failed = 0;
     await runBusy(context, s.processing, (msg) async {
@@ -118,7 +126,13 @@ class _ScanSessionScreenState extends State<ScanSessionScreen> {
         if (files.length > 1) msg.value = s.processingOf(i + 1, files.length);
         try {
           final bytes = await files[i].readAsBytes();
-          added.add(await session.addImage(bytes));
+          if (widget.book) {
+            added.addAll(
+              await session.addBookSpread(bytes, split: _splitPages),
+            );
+          } else {
+            added.add(await session.addImage(bytes, autoCrop: autoCrop));
+          }
         } catch (_) {
           failed++;
         }
@@ -204,7 +218,9 @@ class _ScanSessionScreenState extends State<ScanSessionScreen> {
     return ListenableBuilder(
       listenable: session,
       builder: (context, _) {
-        final title = widget.imageToPdf ? s.toolImageToPdf : s.toolScan;
+        final title = widget.book
+            ? s.toolBook
+            : (widget.imageToPdf ? s.toolImageToPdf : s.toolScan);
         return PopScope(
           canPop: session.isEmpty,
           onPopInvokedWithResult: (didPop, _) async {
@@ -216,6 +232,16 @@ class _ScanSessionScreenState extends State<ScanSessionScreen> {
           child: Scaffold(
             appBar: AppBar(
               title: Text(title),
+              actions: [
+                if (widget.book)
+                  IconButton(
+                    tooltip: s.splitPages,
+                    isSelected: _splitPages,
+                    onPressed: () => setState(() => _splitPages = !_splitPages),
+                    icon: const Icon(Icons.description_outlined),
+                    selectedIcon: const Icon(Icons.auto_stories),
+                  ),
+              ],
               bottom: session.isEmpty
                   ? null
                   : PreferredSize(
@@ -245,9 +271,26 @@ class _ScanSessionScreenState extends State<ScanSessionScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.document_scanner_outlined, size: 96, color: scheme.primary),
+            Icon(
+              widget.book
+                  ? Icons.auto_stories_outlined
+                  : Icons.document_scanner_outlined,
+              size: 96,
+              color: scheme.primary,
+            ),
             const SizedBox(height: 16),
-            Text(s.noPagesHint, textAlign: TextAlign.center),
+            Text(
+              widget.book ? s.bookHint : s.noPagesHint,
+              textAlign: TextAlign.center,
+            ),
+            if (widget.book) ...[
+              const SizedBox(height: 12),
+              SwitchListTile(
+                title: Text(s.splitPages),
+                value: _splitPages,
+                onChanged: (v) => setState(() => _splitPages = v),
+              ),
+            ],
             const SizedBox(height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -356,12 +399,6 @@ class _PageTile extends StatelessWidget {
   final VoidCallback onRotate;
   final VoidCallback onDelete;
 
-  String _filterName(PageFilter f) => switch (f) {
-        PageFilter.original => strings.filterOriginal,
-        PageFilter.grayscale => strings.filterGray,
-        PageFilter.bw => strings.filterBw,
-        PageFilter.enhance => strings.filterEnhance,
-      };
 
   @override
   Widget build(BuildContext context) {
@@ -420,7 +457,7 @@ class _PageTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      _filterName(page.filter),
+                      filterLabel(strings, page.filter),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],

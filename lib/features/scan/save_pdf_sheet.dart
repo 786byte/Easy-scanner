@@ -25,7 +25,7 @@ class _SavePdfSheet extends StatefulWidget {
 
 class _SavePdfSheetState extends State<_SavePdfSheet> {
   final _name = TextEditingController(text: FileStore.defaultScanName());
-  PdfPageSize _size = PdfPageSize.a4;
+  PdfPageSize _size = PdfPageSize.auto;
   String? _error;
 
   @override
@@ -74,7 +74,9 @@ class _SavePdfSheetState extends State<_SavePdfSheet> {
           Text(s.pageSize, style: Theme.of(context).textTheme.labelLarge),
           const SizedBox(height: 8),
           SegmentedButton<PdfPageSize>(
+            showSelectedIcon: false,
             segments: [
+              ButtonSegment(value: PdfPageSize.auto, label: Text(s.sizeAuto)),
               ButtonSegment(value: PdfPageSize.a4, label: Text(s.sizeA4)),
               ButtonSegment(
                 value: PdfPageSize.letter,
