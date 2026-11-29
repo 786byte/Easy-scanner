@@ -107,6 +107,12 @@ class AppStrings {
     required this.sizeAuto,
     required this.bookHint,
     required this.reset,
+    required this.captureSingle,
+    required this.captureBatch,
+    required this.singleHint,
+    required this.batchHint,
+    required this.capturedCount,
+    required this.pendingCount,
   });
 
   final String appName;
@@ -213,6 +219,12 @@ class AppStrings {
   final String sizeAuto;
   final String bookHint;
   final String reset;
+  final String captureSingle;
+  final String captureBatch;
+  final String singleHint;
+  final String batchHint;
+  final String Function(int n) capturedCount;
+  final String Function(int n) pendingCount;
 
   static AppStrings of(String languageCode) =>
       languageCode == 'bn' ? bn : en;
@@ -323,6 +335,12 @@ class AppStrings {
     sizeAuto: 'Auto',
     bookHint: 'Open the book flat and capture both pages in one photo. ScanKit splits, flattens and cleans them.',
     reset: 'Reset',
+    captureSingle: 'Single',
+    captureBatch: 'Batch',
+    singleHint: 'Single: take one photo, then edit it.',
+    batchHint: 'Batch: the camera reopens after every photo. Press back in the camera when you are done.',
+    capturedCount: (n) => n == 1 ? '1 photo captured' : '$n photos captured',
+    pendingCount: (n) => 'Processing $n…',
   );
 
   static final bn = AppStrings._(
@@ -431,5 +449,11 @@ class AppStrings {
     sizeAuto: 'অটো',
     bookHint: 'বইটি খুলে সমান করে রাখুন এবং এক ছবিতে দুই পৃষ্ঠা তুলুন। ScanKit নিজে ভাগ করবে, সোজা করবে ও পরিষ্কার করবে।',
     reset: 'রিসেট',
+    captureSingle: 'একটি',
+    captureBatch: 'একাধিক',
+    singleHint: 'একটি: একটি ছবি তুলে এডিট করুন।',
+    batchHint: 'একাধিক: প্রতিটি ছবির পর ক্যামেরা আবার খুলবে। শেষ হলে ক্যামেরায় ব্যাক চাপুন।',
+    capturedCount: (n) => '$nটি ছবি তোলা হয়েছে',
+    pendingCount: (n) => '$nটি প্রসেস হচ্ছে…',
   );
 }

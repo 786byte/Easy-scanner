@@ -10,16 +10,19 @@ class SettingsController extends ChangeNotifier {
     this._themeMode,
     this._languageCode,
     this._autoCrop,
+    this._batchCapture,
   );
 
   static const _kTheme = 'theme_mode';
   static const _kLang = 'language';
   static const _kAutoCrop = 'auto_crop';
+  static const _kBatch = 'batch_capture';
 
   final SharedPreferences _prefs;
   ThemeMode _themeMode;
   String _languageCode;
   bool _autoCrop;
+  bool _batchCapture;
 
   static Future<SettingsController> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -30,6 +33,7 @@ class SettingsController extends ChangeNotifier {
       ThemeMode.values[themeIndex.clamp(0, ThemeMode.values.length - 1)],
       lang == 'bn' ? 'bn' : 'en',
       prefs.getBool(_kAutoCrop) ?? true,
+      prefs.getBool(_kBatch) ?? false,
     );
   }
 
@@ -41,6 +45,16 @@ class SettingsController extends ChangeNotifier {
     _autoCrop = value;
     notifyListeners();
     await _prefs.setBool(_kAutoCrop, value);
+  }
+
+  /// Batch capture: the camera reopens after every photo.
+  bool get batchCapture => _batchCapture;
+
+  Future<void> setBatchCapture(bool value) async {
+    if (value == _batchCapture) return;
+    _batchCapture = value;
+    notifyListeners();
+    await _prefs.setBool(_kBatch, value);
   }
 
   ThemeMode get themeMode => _themeMode;

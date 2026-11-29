@@ -73,7 +73,7 @@ class _SettingsSheet extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'ScanKit 1.1.0\n${s.offlineNote}',
+                'ScanKit 1.2.0\n${s.offlineNote}',
                 textAlign: TextAlign.center,
                 style: text.bodySmall,
               ),

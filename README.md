@@ -20,6 +20,7 @@ No login · No ads · No cloud · No storage permission.
 | 1.1 | **Book scan**: one photo of an open book → 2 pages, split at the spine, curves flattened, gutter trimmed | ✅ |
 | 1.1 | **Brighten** filter + **Magic color**, brightness/contrast sliders, apply to all pages | ✅ |
 | 1.1 | **Auto page size**: paper-shaped pages become exact A4 (or Legal) sheets | ✅ |
+| 1.2 | **Single / Batch capture** in Scan and Book scan: in Batch, the camera reopens after every photo while earlier ones are processed in the background | ✅ |
 | 2 | Merge, Split, Compress, Reorder/Rotate/Delete pages, N-up, Manual layout, Page zoom | ⏳ next |
 | 3 | PDF → JPG/PNG, OCR | ⏳ later |
 
