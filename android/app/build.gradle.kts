@@ -54,6 +54,13 @@ android {
         }
     }
 
+    // Store native libraries compressed: roughly halves the APK download.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")
