@@ -55,40 +55,59 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   List<ToolInfo> _tools(AppStrings s) => [
-        ToolInfo(
-          icon: Icons.document_scanner_outlined,
-          title: s.toolScan,
-          subtitle: s.toolScanDesc,
-          color: const Color(0xFF00897B),
-          onTap: () => _push(const ScanSessionScreen(start: ScanStart.camera)),
-        ),
-        ToolInfo(
-          icon: Icons.auto_stories_outlined,
-          title: s.toolBook,
-          subtitle: s.toolBookDesc,
-          color: const Color(0xFF5E35B1),
-          onTap: () => _push(const ScanSessionScreen(book: true)),
-        ),
-        ToolInfo(
-          icon: Icons.image_outlined,
-          title: s.toolImageToPdf,
-          subtitle: s.toolImageToPdfDesc,
-          color: const Color(0xFF3949AB),
-          onTap: () => _push(const ImageToPdfScreen()),
-        ),
-        _soon(Icons.merge_type, s.toolMerge, s.toolMergeDesc,
-            const Color(0xFF8E24AA)),
-        _soon(Icons.call_split, s.toolSplit, s.toolSplitDesc,
-            const Color(0xFFD81B60)),
-        _soon(Icons.compress, s.toolCompress, s.toolCompressDesc,
-            const Color(0xFFF4511E)),
-        _soon(Icons.swap_vert, s.toolReorder, s.toolReorderDesc,
-            const Color(0xFF6D4C41)),
-        _soon(Icons.grid_view, s.toolNup, s.toolNupDesc,
-            const Color(0xFF1E88E5)),
-        _soon(Icons.transform, s.toolConvert, s.toolConvertDesc,
-            const Color(0xFF43A047)),
-      ];
+    ToolInfo(
+      icon: Icons.document_scanner_outlined,
+      title: s.toolScan,
+      subtitle: s.toolScanDesc,
+      color: const Color(0xFF00897B),
+      onTap: () => _push(const ScanSessionScreen(start: ScanStart.camera)),
+    ),
+    ToolInfo(
+      icon: Icons.auto_stories_outlined,
+      title: s.toolBook,
+      subtitle: s.toolBookDesc,
+      color: const Color(0xFF5E35B1),
+      onTap: () => _push(const ScanSessionScreen(book: true)),
+    ),
+    ToolInfo(
+      icon: Icons.image_outlined,
+      title: s.toolImageToPdf,
+      subtitle: s.toolImageToPdfDesc,
+      color: const Color(0xFF3949AB),
+      onTap: () => _push(const ImageToPdfScreen()),
+    ),
+    _soon(
+      Icons.merge_type,
+      s.toolMerge,
+      s.toolMergeDesc,
+      const Color(0xFF8E24AA),
+    ),
+    _soon(
+      Icons.call_split,
+      s.toolSplit,
+      s.toolSplitDesc,
+      const Color(0xFFD81B60),
+    ),
+    _soon(
+      Icons.compress,
+      s.toolCompress,
+      s.toolCompressDesc,
+      const Color(0xFFF4511E),
+    ),
+    _soon(
+      Icons.swap_vert,
+      s.toolReorder,
+      s.toolReorderDesc,
+      const Color(0xFF6D4C41),
+    ),
+    _soon(Icons.grid_view, s.toolNup, s.toolNupDesc, const Color(0xFF1E88E5)),
+    _soon(
+      Icons.transform,
+      s.toolConvert,
+      s.toolConvertDesc,
+      const Color(0xFF43A047),
+    ),
+  ];
 
   ToolInfo _soon(IconData icon, String title, String subtitle, Color color) =>
       ToolInfo(
@@ -136,8 +155,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Text(
                   s.tagline,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ),
@@ -151,7 +170,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisSpacing: 12,
                   mainAxisExtent: 132,
                 ),
-                itemBuilder: (_, i) => ToolTile(info: tools[i], soonLabel: s.soon),
+                itemBuilder: (_, i) =>
+                    ToolTile(info: tools[i], soonLabel: s.soon),
               ),
             ),
             SliverPadding(
@@ -205,9 +225,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Text(
                   s.offlineNote,
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.outline,
-                      ),
+                  style: Theme.of(context).textTheme.labelSmall
+                      ?.copyWith(color: Theme.of(context).colorScheme.outline),
                 ),
               ),
             ),

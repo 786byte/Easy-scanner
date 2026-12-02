@@ -23,7 +23,10 @@ class ComingSoonScreen extends StatelessWidget {
             children: [
               Icon(icon, size: 80, color: scheme.primary),
               const SizedBox(height: 16),
-              Text(s.comingSoonTitle, style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                s.comingSoonTitle,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 8),
               Text(s.comingSoonMsg, textAlign: TextAlign.center),
             ],

@@ -42,7 +42,8 @@ class _MyFilesScreenState extends State<MyFilesScreen> {
           return ListView.separated(
             itemCount: files.length,
             separatorBuilder: (_, _) => const Divider(height: 1, indent: 72),
-            itemBuilder: (_, i) => PdfFileTile(file: files[i], onChanged: _reload),
+            itemBuilder: (_, i) =>
+                PdfFileTile(file: files[i], onChanged: _reload),
           );
         },
       ),

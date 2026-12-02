@@ -107,12 +107,34 @@ class AppStrings {
     required this.sizeAuto,
     required this.bookHint,
     required this.reset,
-    required this.captureSingle,
-    required this.captureBatch,
-    required this.singleHint,
-    required this.batchHint,
-    required this.capturedCount,
-    required this.pendingCount,
+    required this.flashOff,
+    required this.flashAuto,
+    required this.flashOn,
+    required this.grid,
+    required this.close,
+    required this.discardShotsTitle,
+    required this.discardShotsMsg,
+    required this.keepScanning,
+    required this.cameraDenied,
+    required this.openSettings,
+    required this.tryAgain,
+    required this.cameraBusy,
+    required this.noCamera,
+    required this.retake,
+    required this.capturedPages,
+    required this.autoCropOn,
+    required this.autoCropOff,
+    required this.pageLimit,
+    required this.autoCapture,
+    required this.autoCaptureDesc,
+    required this.haptics,
+    required this.shutterSoundLabel,
+    required this.cameraSection,
+    required this.noShotsYet,
+    required this.shotFailed,
+    required this.retakeBanner,
+    required this.pageLimitReached,
+    required this.finishing,
   });
 
   final String appName;
@@ -219,15 +241,36 @@ class AppStrings {
   final String sizeAuto;
   final String bookHint;
   final String reset;
-  final String captureSingle;
-  final String captureBatch;
-  final String singleHint;
-  final String batchHint;
-  final String Function(int n) capturedCount;
-  final String Function(int n) pendingCount;
+  final String flashOff;
+  final String flashAuto;
+  final String flashOn;
+  final String grid;
+  final String close;
+  final String discardShotsTitle;
+  final String discardShotsMsg;
+  final String keepScanning;
+  final String cameraDenied;
+  final String openSettings;
+  final String tryAgain;
+  final String cameraBusy;
+  final String noCamera;
+  final String retake;
+  final String capturedPages;
+  final String autoCropOn;
+  final String autoCropOff;
+  final String pageLimit;
+  final String autoCapture;
+  final String autoCaptureDesc;
+  final String haptics;
+  final String shutterSoundLabel;
+  final String cameraSection;
+  final String noShotsYet;
+  final String shotFailed;
+  final String Function(int n) retakeBanner;
+  final String Function(int n) pageLimitReached;
+  final String Function(int n) finishing;
 
-  static AppStrings of(String languageCode) =>
-      languageCode == 'bn' ? bn : en;
+  static AppStrings of(String languageCode) => languageCode == 'bn' ? bn : en;
 
   static final en = AppStrings._(
     appName: 'ScanKit',
@@ -251,8 +294,7 @@ class AppStrings {
     toolConvertDesc: 'PDF to JPG / PNG',
     soon: 'Soon',
     comingSoonTitle: 'Coming soon',
-    comingSoonMsg:
-        'This tool is planned for the next update. Scan and Image to PDF are ready to use now.',
+    comingSoonMsg: 'This tool is planned for the next update. Scan and Image to PDF are ready to use now.',
     recentFiles: 'Recent PDFs',
     seeAll: 'See all',
     noFilesYet: 'No PDFs yet. Scan something to get started.',
@@ -335,12 +377,34 @@ class AppStrings {
     sizeAuto: 'Auto',
     bookHint: 'Open the book flat and capture both pages in one photo. ScanKit splits, flattens and cleans them.',
     reset: 'Reset',
-    captureSingle: 'Single',
-    captureBatch: 'Batch',
-    singleHint: 'Single: take one photo, then edit it.',
-    batchHint: 'Batch: the camera reopens after every photo. Press back in the camera when you are done.',
-    capturedCount: (n) => n == 1 ? '1 photo captured' : '$n photos captured',
-    pendingCount: (n) => 'Processing $n…',
+    flashOff: 'Flash off',
+    flashAuto: 'Flash auto',
+    flashOn: 'Flash on',
+    grid: 'Grid',
+    close: 'Close',
+    discardShotsTitle: 'Discard pictures?',
+    discardShotsMsg: "Captured pictures can't be restored. Discard?",
+    keepScanning: 'Keep scanning',
+    cameraDenied: 'ScanKit needs camera access to scan documents.',
+    openSettings: 'Open settings',
+    tryAgain: 'Try again',
+    cameraBusy: 'The camera is busy or unavailable. Close other camera apps and try again.',
+    noCamera: 'No camera was found on this device.',
+    retake: 'Retake',
+    capturedPages: 'Captured pages',
+    autoCropOn: 'Auto Crop: ON',
+    autoCropOff: 'Auto Crop: OFF',
+    pageLimit: 'Page limit',
+    autoCapture: 'Auto capture',
+    autoCaptureDesc: 'Capture when the page is steady (coming soon)',
+    haptics: 'Vibrate on capture',
+    shutterSoundLabel: 'Shutter sound',
+    cameraSection: 'Camera',
+    noShotsYet: 'No pages yet',
+    shotFailed: 'Could not process this photo',
+    retakeBanner: (n) => 'Retaking page $n. Take a new photo.',
+    pageLimitReached: (n) => 'Page limit reached ($n pages)',
+    finishing: (n) => 'Finishing $n…',
   );
 
   static final bn = AppStrings._(
@@ -365,8 +429,7 @@ class AppStrings {
     toolConvertDesc: 'পিডিএফ থেকে JPG / PNG',
     soon: 'শীঘ্রই',
     comingSoonTitle: 'শীঘ্রই আসছে',
-    comingSoonMsg:
-        'এই টুলটি পরের আপডেটে আসবে। স্ক্যান ও ছবি থেকে পিডিএফ এখনই ব্যবহার করা যাবে।',
+    comingSoonMsg: 'এই টুলটি পরের আপডেটে আসবে। স্ক্যান ও ছবি থেকে পিডিএফ এখনই ব্যবহার করা যাবে।',
     recentFiles: 'সাম্প্রতিক পিডিএফ',
     seeAll: 'সব দেখুন',
     noFilesYet: 'এখনো কোনো পিডিএফ নেই। শুরু করতে কিছু স্ক্যান করুন।',
@@ -449,11 +512,33 @@ class AppStrings {
     sizeAuto: 'অটো',
     bookHint: 'বইটি খুলে সমান করে রাখুন এবং এক ছবিতে দুই পৃষ্ঠা তুলুন। ScanKit নিজে ভাগ করবে, সোজা করবে ও পরিষ্কার করবে।',
     reset: 'রিসেট',
-    captureSingle: 'একটি',
-    captureBatch: 'একাধিক',
-    singleHint: 'একটি: একটি ছবি তুলে এডিট করুন।',
-    batchHint: 'একাধিক: প্রতিটি ছবির পর ক্যামেরা আবার খুলবে। শেষ হলে ক্যামেরায় ব্যাক চাপুন।',
-    capturedCount: (n) => '$nটি ছবি তোলা হয়েছে',
-    pendingCount: (n) => '$nটি প্রসেস হচ্ছে…',
+    flashOff: 'ফ্ল্যাশ বন্ধ',
+    flashAuto: 'ফ্ল্যাশ অটো',
+    flashOn: 'ফ্ল্যাশ চালু',
+    grid: 'গ্রিড',
+    close: 'বন্ধ',
+    discardShotsTitle: 'ছবিগুলো বাদ দেবেন?',
+    discardShotsMsg: 'তোলা ছবিগুলো আর ফেরত আনা যাবে না। বাদ দেবেন?',
+    keepScanning: 'স্ক্যান চালিয়ে যান',
+    cameraDenied: 'ডকুমেন্ট স্ক্যান করতে ScanKit-এর ক্যামেরা অনুমতি দরকার।',
+    openSettings: 'সেটিংস খুলুন',
+    tryAgain: 'আবার চেষ্টা করুন',
+    cameraBusy: 'ক্যামেরা ব্যস্ত বা পাওয়া যাচ্ছে না। অন্য ক্যামেরা অ্যাপ বন্ধ করে আবার চেষ্টা করুন।',
+    noCamera: 'এই ডিভাইসে কোনো ক্যামেরা পাওয়া যায়নি।',
+    retake: 'আবার তুলুন',
+    capturedPages: 'তোলা পৃষ্ঠা',
+    autoCropOn: 'অটো ক্রপ: চালু',
+    autoCropOff: 'অটো ক্রপ: বন্ধ',
+    pageLimit: 'পৃষ্ঠার সীমা',
+    autoCapture: 'অটো ক্যাপচার',
+    autoCaptureDesc: 'পৃষ্ঠা স্থির হলে নিজে ছবি তুলবে (শীঘ্রই আসছে)',
+    haptics: 'ছবি তোলার সময় ভাইব্রেশন',
+    shutterSoundLabel: 'শাটারের শব্দ',
+    cameraSection: 'ক্যামেরা',
+    noShotsYet: 'এখনো কোনো পৃষ্ঠা নেই',
+    shotFailed: 'এই ছবিটি প্রসেস করা যায়নি',
+    retakeBanner: (n) => 'পৃষ্ঠা $n আবার তোলা হচ্ছে। নতুন ছবি তুলুন।',
+    pageLimitReached: (n) => 'পৃষ্ঠার সীমা পূর্ণ ($n পৃষ্ঠা)',
+    finishing: (n) => '$nটি শেষ হচ্ছে…',
   );
 }

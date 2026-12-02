@@ -44,8 +44,7 @@ class PdfBuilder {
         case PdfPageSize.auto:
           final ratio = landscape ? iw / ih : ih / iw;
           if (ratio >= 1.2 && ratio <= 1.75) {
-            final base =
-                ratio > 1.55 ? PdfPageFormat.legal : PdfPageFormat.a4;
+            final base = ratio > 1.55 ? PdfPageFormat.legal : PdfPageFormat.a4;
             format = landscape ? base.landscape : base;
             fill = true; // stretch slightly so the page fills the sheet
           } else {

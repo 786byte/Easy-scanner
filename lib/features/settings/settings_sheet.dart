@@ -71,9 +71,45 @@ class _SettingsSheet extends StatelessWidget {
                 value: settings.autoCrop,
                 onChanged: settings.setAutoCrop,
               ),
+              const SizedBox(height: 8),
+              Text(s.cameraSection, style: text.labelLarge),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(s.haptics),
+                value: settings.haptics,
+                onChanged: settings.setHaptics,
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(s.shutterSoundLabel),
+                value: settings.shutterSound,
+                onChanged: settings.setShutterSound,
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(s.autoCapture),
+                subtitle: Text(s.autoCaptureDesc),
+                value: false,
+                onChanged: null, // planned
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(s.pageLimit),
+                trailing: DropdownButton<int>(
+                  value: settings.pageLimit,
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    for (final n in SettingsController.pageLimits)
+                      DropdownMenuItem(value: n, child: Text('$n')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) settings.setPageLimit(v);
+                  },
+                ),
+              ),
               const SizedBox(height: 12),
               Text(
-                'ScanKit 1.2.0\n${s.offlineNote}',
+                'ScanKit 1.3.0\n${s.offlineNote}',
                 textAlign: TextAlign.center,
                 style: text.bodySmall,
               ),

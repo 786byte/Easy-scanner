@@ -70,7 +70,11 @@ class PdfFileTile extends StatelessWidget {
       PopupMenuItem(
         value: a,
         child: Row(
-          children: [Icon(icon, size: 20), const SizedBox(width: 12), Text(label)],
+          children: [
+            Icon(icon, size: 20),
+            const SizedBox(width: 12),
+            Text(label),
+          ],
         ),
       );
 }

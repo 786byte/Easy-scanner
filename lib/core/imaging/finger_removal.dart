@@ -18,8 +18,12 @@ bool removeFingers(img.Image page) {
   final sh = math.max(8, (h * scale).round());
   final small = (sw == w && sh == h)
       ? page
-      : img.copyResize(page, width: sw, height: sh,
-          interpolation: img.Interpolation.average);
+      : img.copyResize(
+          page,
+          width: sw,
+          height: sh,
+          interpolation: img.Interpolation.average,
+        );
   final rgb = small.getBytes(order: img.ChannelOrder.rgb);
   final n = sw * sh;
 
@@ -28,7 +32,8 @@ bool removeFingers(img.Image page) {
   final paper = medianColor(rgb, sw, sh, exclude: skin);
   for (var i = 0, j = 0; i < n; i++, j += 3) {
     if (skin[i] == 0) continue;
-    final d = (rgb[j] - paper[0]).abs() +
+    final d =
+        (rgb[j] - paper[0]).abs() +
         (rgb[j + 1] - paper[1]).abs() +
         (rgb[j + 2] - paper[2]).abs();
     if (d < 60) skin[i] = 0; // too close to the paper itself

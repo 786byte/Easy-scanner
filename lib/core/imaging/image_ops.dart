@@ -162,10 +162,16 @@ img.Image _limit(img.Image image, int maxSide) {
   final longest = math.max(image.width, image.height);
   if (longest <= maxSide) return image;
   return image.width >= image.height
-      ? img.copyResize(image, width: maxSide,
-          interpolation: img.Interpolation.average)
-      : img.copyResize(image, height: maxSide,
-          interpolation: img.Interpolation.average);
+      ? img.copyResize(
+          image,
+          width: maxSide,
+          interpolation: img.Interpolation.average,
+        )
+      : img.copyResize(
+          image,
+          height: maxSide,
+          interpolation: img.Interpolation.average,
+        );
 }
 
 // ---------------------------------------------------------------------------
@@ -335,7 +341,8 @@ void _grayscale(Uint8List b) {
     final y0 = math.max(0, y - r), y1 = math.min(sh, y + r + 1);
     for (var x = 0; x < sw; x++) {
       final x0 = math.max(0, x - r), x1 = math.min(sw, x + r + 1);
-      final total = integral[y1 * iw + x1] -
+      final total =
+          integral[y1 * iw + x1] -
           integral[y0 * iw + x1] -
           integral[y1 * iw + x0] +
           integral[y0 * iw + x0];
@@ -488,13 +495,8 @@ SpreadAnalysis analyzeSpreadSync(Uint8List previewJpg) {
   final lb = mapUnitToQuad(quad, s - gap, 1);
   final rt = mapUnitToQuad(quad, s + gap, 0);
   final rb = mapUnitToQuad(quad, s + gap, 1);
-  final left = [
-    quad[0], quad[1], lt.x, lt.y, lb.x, lb.y, quad[6], quad[7],
-  ];
-  final right = [
-    rt.x, rt.y, quad[2], quad[3], quad[4], quad[5], rb.x, rb.y,
-  ];
-  List<double> clamp(List<double> q) =>
-      [for (final v in q) v.clamp(0.0, 1.0)];
+  final left = [quad[0], quad[1], lt.x, lt.y, lb.x, lb.y, quad[6], quad[7]];
+  final right = [rt.x, rt.y, quad[2], quad[3], quad[4], quad[5], rb.x, rb.y];
+  List<double> clamp(List<double> q) => [for (final v in q) v.clamp(0.0, 1.0)];
   return SpreadAnalysis(clamp(quad), clamp(left), clamp(right), found != null);
 }

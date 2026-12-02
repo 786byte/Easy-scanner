@@ -20,7 +20,8 @@ No login · No ads · No cloud · No storage permission.
 | 1.1 | **Book scan**: one photo of an open book → 2 pages, split at the spine, curves flattened, gutter trimmed | ✅ |
 | 1.1 | **Brighten** filter + **Magic color**, brightness/contrast sliders, apply to all pages | ✅ |
 | 1.1 | **Auto page size**: paper-shaped pages become exact A4 (or Legal) sheets | ✅ |
-| 1.2 | **Single / Batch capture** in Scan and Book scan: in Batch, the camera reopens after every photo while earlier ones are processed in the background | ✅ |
+| 1.3 | **In-app batch camera** (Scan + Book scan): live preview, tap the shutter many times, no confirm screen; flash, grid, tap-to-focus, last-shot strip with delete/retake, page limit; processing in a background isolate | ✅ |
+| 1.3 | Batch edit screen (section 4), settings polish (section 5) | ⏳ next |
 | 2 | Merge, Split, Compress, Reorder/Rotate/Delete pages, N-up, Manual layout, Page zoom | ⏳ next |
 | 3 | PDF → JPG/PNG, OCR | ⏳ later |
 
@@ -72,12 +73,15 @@ lib/
     imaging/book_tools.dart    # spine detection, curved-page flattening
     imaging/finger_removal.dart
     imaging/cv_utils.dart      # blur, Otsu, morphology, components, hull...
+    cropper/                   # pluggable page detector interface
+    platform/native_bridge.dart # keep screen on, shutter sound, app settings
     pdf/pdf_builder.dart       # JPEG pages -> PDF (no re-encoding)
     storage/file_store.dart    # app library, share, open, Save-as
     l10n/strings.dart          # English + Bangla strings
     settings/                  # theme + language, persisted
     theme/ widgets/
   features/
+    camera/        # in-app batch camera: screen, capture session, worker isolate, widgets
     home/          # tool grid + recent PDFs
     scan/          # session (page list), page editor, crop widget, save sheet
     image_to_pdf/  # reuses the scan flow, starting from the gallery
@@ -91,10 +95,17 @@ test/              # image processing, PDF and UI tests
 
 * **Small APK:** no OpenCV, no PDF renderer yet. Image processing is plain Dart
   (`image` package) in background isolates. The arm64 APK is about 9 MB.
-* **No permissions:** the camera is the system camera app (`image_picker`), the
-  gallery is the system photo picker, and export uses the Storage Access
-  Framework. Plugin-added storage/media permissions are stripped in the manifest.
-* **Robust capture:** if Android kills the app while the camera is open, the
-  photo is recovered on the next launch (`retrieveLostData`).
+* **One permission:** only CAMERA (for the in-app camera, `camera` package /
+  CameraX). The gallery is the system photo picker and export uses the Storage
+  Access Framework. Plugin-added microphone, storage, media and network
+  permissions are stripped in the manifest.
+* **Smooth batch capture:** shots are queued (the camera takes one at a time)
+  and a long-lived worker isolate saves, downsizes, auto-crops and renders each
+  photo, so the shutter is ready again immediately. The camera is released when
+  the app is paused and re-opened on resume.
+* **Pluggable auto-crop:** `core/cropper/document_cropper.dart`. Add a new
+  `DocumentCropper` + `CropperKind` to swap in a better detector later.
+* Keep-screen-on, shutter sound and "open app settings" are a few lines of
+  native code in `MainActivity.kt` (no extra plugins).
 * Pages are stored at up to 2200 px (about 190 dpi on A4) as JPEG and embedded
   into the PDF without re-encoding.

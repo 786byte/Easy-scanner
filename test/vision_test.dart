@@ -25,8 +25,12 @@ img.Image _desk(int w, int h, {int base = 95, int r = 20, int g = 10}) {
   return im;
 }
 
-void _paper(img.Image im, List<math.Point<int>> corners,
-    {int shade = 238, bool text = true}) {
+void _paper(
+  img.Image im,
+  List<math.Point<int>> corners, {
+  int shade = 238,
+  bool text = true,
+}) {
   img.fillPolygon(
     im,
     vertices: [for (final c in corners) img.Point(c.x, c.y)],
@@ -40,16 +44,32 @@ void _paper(img.Image im, List<math.Point<int>> corners,
   final cx = (minX + maxX) ~/ 2, cy = (minY + maxY) ~/ 2;
   final hw = (maxX - minX) ~/ 4, hh = (maxY - minY) ~/ 3;
   for (var y = cy - hh; y < cy + hh; y += 22) {
-    img.fillRect(im, x1: cx - hw, y1: y, x2: cx + hw, y2: y + 6,
-        color: img.ColorRgb8(40, 40, 45));
+    img.fillRect(
+      im,
+      x1: cx - hw,
+      y1: y,
+      x2: cx + hw,
+      y2: y + 6,
+      color: img.ColorRgb8(40, 40, 45),
+    );
   }
 }
 
 void _hand(img.Image im, int cx, int cy, int rx, int ry) {
-  img.fillCircle(im, x: cx, y: cy, radius: rx,
-      color: img.ColorRgb8(205, 150, 120));
-  img.fillCircle(im, x: cx + rx ~/ 2, y: cy - ry ~/ 2, radius: rx ~/ 2,
-      color: img.ColorRgb8(195, 140, 110));
+  img.fillCircle(
+    im,
+    x: cx,
+    y: cy,
+    radius: rx,
+    color: img.ColorRgb8(205, 150, 120),
+  );
+  img.fillCircle(
+    im,
+    x: cx + rx ~/ 2,
+    y: cy - ry ~/ 2,
+    radius: rx ~/ 2,
+    color: img.ColorRgb8(195, 140, 110),
+  );
 }
 
 double _cornerError(List<double> q, List<math.Point<int>> truth, int w, int h) {
@@ -191,14 +211,31 @@ void main() {
       final page = img.Image(width: w, height: h);
       img.fill(page, color: img.ColorRgb8(236, 233, 226));
       for (var y = 100; y < 800; y += 40) {
-        img.fillRect(page, x1: 150, y1: y, x2: 600, y2: y + 8,
-            color: img.ColorRgb8(30, 30, 30));
+        img.fillRect(
+          page,
+          x1: 150,
+          y1: y,
+          x2: 600,
+          y2: y + 8,
+          color: img.ColorRgb8(30, 30, 30),
+        );
       }
       // Finger coming in from the left edge.
-      img.fillRect(page, x1: 0, y1: 420, x2: 110, y2: 480,
-          color: img.ColorRgb8(200, 140, 110));
-      img.fillCircle(page, x: 110, y: 450, radius: 30,
-          color: img.ColorRgb8(200, 140, 110));
+      img.fillRect(
+        page,
+        x1: 0,
+        y1: 420,
+        x2: 110,
+        y2: 480,
+        color: img.ColorRgb8(200, 140, 110),
+      );
+      img.fillCircle(
+        page,
+        x: 110,
+        y: 450,
+        radius: 30,
+        color: img.ColorRgb8(200, 140, 110),
+      );
       final removed = removeFingers(page);
       expect(removed, isTrue);
       final p = page.getPixel(60, 450);
@@ -242,14 +279,26 @@ void main() {
 
     test('brightness and contrast change the image', () {
       final base = processImageSync(
-        srcJpg: shadowed(), rotation: 0, quad: null,
-        filter: PageFilter.original);
+        srcJpg: shadowed(),
+        rotation: 0,
+        quad: null,
+        filter: PageFilter.original,
+      );
       final bright = processImageSync(
-        srcJpg: shadowed(), rotation: 0, quad: null,
-        filter: PageFilter.original, brightness: 50);
+        srcJpg: shadowed(),
+        rotation: 0,
+        quad: null,
+        filter: PageFilter.original,
+        brightness: 50,
+      );
       final dark = processImageSync(
-        srcJpg: shadowed(), rotation: 0, quad: null,
-        filter: PageFilter.original, brightness: -50, contrast: 40);
+        srcJpg: shadowed(),
+        rotation: 0,
+        quad: null,
+        filter: PageFilter.original,
+        brightness: -50,
+        contrast: 40,
+      );
       int at(Uint8List j) => img.decodeJpg(j)!.getPixel(100, 100).r.toInt();
       expect(at(bright.jpg), greaterThan(at(base.jpg) + 30));
       expect(at(dark.jpg), lessThan(at(base.jpg) - 30));

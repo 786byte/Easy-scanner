@@ -41,10 +41,8 @@ class FileActions {
   /// Returns the renamed file, or null if cancelled / failed.
   static Future<File?> rename(BuildContext context, File file) async {
     final s = context.s;
-    final current = FileStore.fileName(file.path).replaceAll(
-      RegExp(r'\.pdf$', caseSensitive: false),
-      '',
-    );
+    final current = FileStore.fileName(file.path)
+        .replaceAll(RegExp(r'\.pdf$', caseSensitive: false), '');
     final controller = TextEditingController(text: current);
     final name = await showDialog<String>(
       context: context,
@@ -53,7 +51,10 @@ class FileActions {
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: InputDecoration(labelText: s.fileName, suffixText: '.pdf'),
+          decoration: InputDecoration(
+            labelText: s.fileName,
+            suffixText: '.pdf',
+          ),
           onSubmitted: (v) => Navigator.pop(ctx, v),
         ),
         actions: [

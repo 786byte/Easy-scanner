@@ -8,7 +8,11 @@ import '../files/file_actions.dart';
 
 /// Shown after a PDF is created: open, share or export it.
 class PdfResultScreen extends StatelessWidget {
-  const PdfResultScreen({super.key, required this.file, required this.pageCount});
+  const PdfResultScreen({
+    super.key,
+    required this.file,
+    required this.pageCount,
+  });
 
   final File file;
   final int pageCount;
@@ -50,21 +54,27 @@ class PdfResultScreen extends StatelessWidget {
             ),
             const SizedBox(height: 32),
             FilledButton.icon(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+              ),
               onPressed: () => FileActions.saveToDevice(context, file),
               icon: const Icon(Icons.save_alt),
               label: Text(s.saveToDevice),
             ),
             const SizedBox(height: 12),
             FilledButton.tonalIcon(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+              ),
               onPressed: () => FileActions.share(context, file),
               icon: const Icon(Icons.share),
               label: Text(s.share),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+              ),
               onPressed: () => FileActions.open(context, file),
               icon: const Icon(Icons.open_in_new),
               label: Text(s.open),

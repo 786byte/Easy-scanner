@@ -26,7 +26,9 @@ void main() {
     expect(find.text('ছবি থেকে পিডিএফ'), findsOneWidget);
   });
 
-  testWidgets('home has no overflow on a small phone in Bangla', (tester) async {
+  testWidgets('home has no overflow on a small phone in Bangla', (
+    tester,
+  ) async {
     await pumpApp(tester, const Size(320, 640));
     await tester.tap(find.text('বাংলা'));
     await tester.pump(const Duration(milliseconds: 300));

@@ -17,11 +17,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 Uint8List _photo({int w = 900, int h = 1200}) {
   final im = img.Image(width: w, height: h);
   img.fill(im, color: img.ColorRgb8(90, 90, 100));
-  img.fillRect(im, x1: 120, y1: 150, x2: 780, y2: 1050,
-      color: img.ColorRgb8(235, 232, 225));
+  img.fillRect(
+    im,
+    x1: 120,
+    y1: 150,
+    x2: 780,
+    y2: 1050,
+    color: img.ColorRgb8(235, 232, 225),
+  );
   for (var y = 250; y < 1000; y += 60) {
-    img.fillRect(im, x1: 180, y1: y, x2: 700, y2: y + 12,
-        color: img.ColorRgb8(30, 30, 30));
+    img.fillRect(
+      im,
+      x1: 180,
+      y1: y,
+      x2: 700,
+      y2: y + 12,
+      color: img.ColorRgb8(30, 30, 30),
+    );
   }
   return img.encodeJpg(im, quality: 92);
 }
@@ -50,8 +62,9 @@ void main() {
     if (dir.existsSync()) dir.deleteSync(recursive: true);
   });
 
-  testWidgets('editor: drag corner, rotate, filter, done applies edits',
-      (tester) async {
+  testWidgets('editor: drag corner, rotate, filter, done applies edits', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     final settings = await tester.runAsync(SettingsController.load);
     late ScanPage page;
@@ -206,8 +219,14 @@ void main() {
     // Paper on a dark desk -> auto crop finds it.
     final photo = img.Image(width: 900, height: 1200);
     img.fill(photo, color: img.ColorRgb8(70, 60, 55));
-    img.fillRect(photo, x1: 150, y1: 180, x2: 760, y2: 1040,
-        color: img.ColorRgb8(240, 238, 230));
+    img.fillRect(
+      photo,
+      x1: 150,
+      y1: 180,
+      x2: 760,
+      y2: 1040,
+      color: img.ColorRgb8(240, 238, 230),
+    );
     final p1 = await session.addImage(img.encodeJpg(photo), autoCrop: true);
     expect(isFullQuad(p1.quad), isFalse);
     expect(p1.quad[0], closeTo(150 / 899, 0.03));
@@ -216,10 +235,22 @@ void main() {
     // Open book: two pages with a gutter shadow.
     final book = img.Image(width: 1400, height: 1000);
     img.fill(book, color: img.ColorRgb8(60, 50, 45));
-    img.fillRect(book, x1: 100, y1: 120, x2: 1300, y2: 900,
-        color: img.ColorRgb8(235, 232, 222));
-    img.fillRect(book, x1: 680, y1: 120, x2: 720, y2: 900,
-        color: img.ColorRgb8(120, 115, 110));
+    img.fillRect(
+      book,
+      x1: 100,
+      y1: 120,
+      x2: 1300,
+      y2: 900,
+      color: img.ColorRgb8(235, 232, 222),
+    );
+    img.fillRect(
+      book,
+      x1: 680,
+      y1: 120,
+      x2: 720,
+      y2: 900,
+      color: img.ColorRgb8(120, 115, 110),
+    );
     final pages = await session.addBookSpread(img.encodeJpg(book));
     expect(pages, hasLength(2));
     final left = pages[0], right = pages[1];

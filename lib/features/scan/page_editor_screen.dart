@@ -15,16 +15,20 @@ import 'widgets/crop_editor.dart';
 enum _Mode { crop, filter, adjust }
 
 String filterLabel(AppStrings s, PageFilter f) => switch (f) {
-      PageFilter.original => s.filterOriginal,
-      PageFilter.enhance => s.filterEnhance,
-      PageFilter.brighten => s.filterBrighten,
-      PageFilter.grayscale => s.filterGray,
-      PageFilter.bw => s.filterBw,
-    };
+  PageFilter.original => s.filterOriginal,
+  PageFilter.enhance => s.filterEnhance,
+  PageFilter.brighten => s.filterBrighten,
+  PageFilter.grayscale => s.filterGray,
+  PageFilter.bw => s.filterBw,
+};
 
 /// Crop (auto or 4 draggable corners), rotate, filter and adjust one page.
 class PageEditorScreen extends StatefulWidget {
-  const PageEditorScreen({super.key, required this.session, required this.page});
+  const PageEditorScreen({
+    super.key,
+    required this.session,
+    required this.page,
+  });
 
   final ScanSession session;
   final ScanPage page;
@@ -50,10 +54,13 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
   int _request = 0;
   String? _filteredKey;
 
-  static List<Offset> _toOffsets(List<double> q) =>
-      [for (var i = 0; i < 4; i++) Offset(q[i * 2], q[i * 2 + 1])];
+  static List<Offset> _toOffsets(List<double> q) => [
+    for (var i = 0; i < 4; i++) Offset(q[i * 2], q[i * 2 + 1]),
+  ];
 
-  List<double> get _quad => [for (final o in _corners) ...[o.dx, o.dy]];
+  List<double> get _quad => [
+    for (final o in _corners) ...[o.dx, o.dy],
+  ];
 
   Size get _rotatedSize => _rotation % 180 == 0
       ? Size(widget.page.width.toDouble(), widget.page.height.toDouble())
@@ -94,7 +101,8 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
   }
 
   Future<void> _refreshPreview() async {
-    final key = '$_rotation|$_quad|$_filter|${_brightness.round()}|'
+    final key =
+        '$_rotation|$_quad|$_filter|${_brightness.round()}|'
         '${_contrast.round()}|$_removeHands|$_flatten';
     if (key == _filteredKey) return;
     final req = ++_request;
@@ -364,18 +372,22 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
   }
 
   Widget _applyAllButton(AppStrings s) => Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: TextButton.icon(
-          onPressed: () => _done(toAll: true),
-          icon: const Icon(Icons.done_all),
-          label: Text(s.applyToAll),
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 4),
+    child: TextButton.icon(
+      onPressed: () => _done(toAll: true),
+      icon: const Icon(Icons.done_all),
+      label: Text(s.applyToAll),
+    ),
+  );
 
   Widget _adjustTools(AppStrings s) {
     final small = Theme.of(context).textTheme.bodySmall;
-    Widget slider(String label, IconData icon, double value,
-        ValueChanged<double> onChanged) {
+    Widget slider(
+      String label,
+      IconData icon,
+      double value,
+      ValueChanged<double> onChanged,
+    ) {
       return Row(
         children: [
           const SizedBox(width: 16),
@@ -408,10 +420,18 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            slider(s.brightness, Icons.brightness_6, _brightness,
-                (v) => setState(() => _brightness = v)),
-            slider(s.contrast, Icons.contrast, _contrast,
-                (v) => setState(() => _contrast = v)),
+            slider(
+              s.brightness,
+              Icons.brightness_6,
+              _brightness,
+              (v) => setState(() => _brightness = v),
+            ),
+            slider(
+              s.contrast,
+              Icons.contrast,
+              _contrast,
+              (v) => setState(() => _contrast = v),
+            ),
             SwitchListTile(
               dense: true,
               title: Text(s.removeHands),

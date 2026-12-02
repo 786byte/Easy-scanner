@@ -49,7 +49,9 @@ class ToolTile extends StatelessWidget {
                     ),
                     child: Icon(
                       info.icon,
-                      color: dark ? Color.lerp(accent, Colors.white, 0.45) : accent,
+                      color: dark
+                          ? Color.lerp(accent, Colors.white, 0.45)
+                          : accent,
                     ),
                   ),
                   const SizedBox(width: 6),

@@ -6,6 +6,7 @@ import '../../core/imaging/edge_detect.dart';
 import '../../core/imaging/image_ops.dart';
 import '../../core/pdf/pdf_builder.dart';
 import '../../core/storage/file_store.dart';
+import '../camera/capture_worker.dart';
 import 'models/scan_page.dart';
 
 /// State of one scan / book / image-to-PDF session: the list of pages and
@@ -35,7 +36,7 @@ class ScanSession extends ChangeNotifier {
   String _path(String name) => '${dir.path}/$name';
 
   Future<({String src, String preview, int w, int h, Uint8List previewBytes})>
-      _store(Uint8List bytes, String id) async {
+  _store(Uint8List bytes, String id) async {
     final norm = await normalizeImage(bytes);
     final src = _path('${id}_src.jpg');
     final preview = _path('${id}_preview.jpg');
@@ -80,6 +81,28 @@ class ScanSession extends ChangeNotifier {
     return page;
   }
 
+  /// Adds pages that the camera worker already processed (no re-render).
+  void adoptCaptured(List<CapturedPage> captured) {
+    for (final c in captured) {
+      pages.add(
+        ScanPage(
+          id: c.id,
+          srcPath: c.srcPath,
+          previewPath: c.previewPath,
+          width: c.width,
+          height: c.height,
+          outPath: c.outPath,
+          thumbPath: c.thumbPath,
+          quad: c.quad,
+          filter: c.filter,
+          removeHands: c.removeHands,
+          flatten: c.flatten,
+        )..version = 1,
+      );
+    }
+    _notify();
+  }
+
   /// Adds a photo of an open book. When [split] is true the two pages are
   /// detected, split at the spine and added as separate pages.
   Future<List<ScanPage>> addBookSpread(
@@ -93,8 +116,10 @@ class ScanSession extends ChangeNotifier {
       a = await analyzeSpread(s.previewBytes);
     } catch (_) {}
     final quads = split
-        ? [a?.left ?? [0, 0, 0.5, 0, 0.5, 1, 0, 1],
-           a?.right ?? [0.5, 0, 1, 0, 1, 1, 0.5, 1]]
+        ? [
+            a?.left ?? [0, 0, 0.5, 0, 0.5, 1, 0, 1],
+            a?.right ?? [0.5, 0, 1, 0, 1, 1, 0.5, 1],
+          ]
         : [a?.quad ?? kFullQuad];
     final added = <ScanPage>[];
     for (var i = 0; i < quads.length; i++) {

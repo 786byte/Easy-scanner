@@ -43,9 +43,9 @@ class _CropEditorState extends State<CropEditor> {
       Offset(_rect.left + n.dx * _rect.width, _rect.top + n.dy * _rect.height);
 
   Offset _toNorm(Offset local) => Offset(
-        ((local.dx - _rect.left) / _rect.width).clamp(0.0, 1.0),
-        ((local.dy - _rect.top) / _rect.height).clamp(0.0, 1.0),
-      );
+    ((local.dx - _rect.left) / _rect.width).clamp(0.0, 1.0),
+    ((local.dy - _rect.top) / _rect.height).clamp(0.0, 1.0),
+  );
 
   void _onPanStart(DragStartDetails d) {
     var best = -1;

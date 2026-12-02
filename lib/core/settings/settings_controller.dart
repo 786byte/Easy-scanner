@@ -10,19 +10,25 @@ class SettingsController extends ChangeNotifier {
     this._themeMode,
     this._languageCode,
     this._autoCrop,
-    this._batchCapture,
   );
 
   static const _kTheme = 'theme_mode';
   static const _kLang = 'language';
   static const _kAutoCrop = 'auto_crop';
-  static const _kBatch = 'batch_capture';
+  static const _kFlash = 'camera_flash';
+  static const _kGrid = 'camera_grid';
+  static const _kHaptics = 'camera_haptics';
+  static const _kSound = 'camera_sound';
+  static const _kPageLimit = 'page_limit';
+  static const _kAutoCapture = 'auto_capture';
+
+  /// Choices offered for the page limit.
+  static const pageLimits = [50, 100, 200, 500];
 
   final SharedPreferences _prefs;
   ThemeMode _themeMode;
   String _languageCode;
   bool _autoCrop;
-  bool _batchCapture;
 
   static Future<SettingsController> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -33,7 +39,6 @@ class SettingsController extends ChangeNotifier {
       ThemeMode.values[themeIndex.clamp(0, ThemeMode.values.length - 1)],
       lang == 'bn' ? 'bn' : 'en',
       prefs.getBool(_kAutoCrop) ?? true,
-      prefs.getBool(_kBatch) ?? false,
     );
   }
 
@@ -47,14 +52,48 @@ class SettingsController extends ChangeNotifier {
     await _prefs.setBool(_kAutoCrop, value);
   }
 
-  /// Batch capture: the camera reopens after every photo.
-  bool get batchCapture => _batchCapture;
+  // --- Camera -------------------------------------------------------------
 
-  Future<void> setBatchCapture(bool value) async {
-    if (value == _batchCapture) return;
-    _batchCapture = value;
+  /// 'off', 'auto' or 'on'. The last used mode is remembered.
+  String get flashMode {
+    final v = _prefs.getString(_kFlash);
+    return (v == 'auto' || v == 'on') ? v! : 'off';
+  }
+
+  Future<void> setFlashMode(String mode) => _setString(_kFlash, mode);
+
+  bool get grid => _prefs.getBool(_kGrid) ?? false;
+  Future<void> setGrid(bool v) => _setBool(_kGrid, v);
+
+  bool get haptics => _prefs.getBool(_kHaptics) ?? true;
+  Future<void> setHaptics(bool v) => _setBool(_kHaptics, v);
+
+  bool get shutterSound => _prefs.getBool(_kSound) ?? true;
+  Future<void> setShutterSound(bool v) => _setBool(_kSound, v);
+
+  /// Maximum pages in one scan.
+  int get pageLimit {
+    final v = _prefs.getInt(_kPageLimit) ?? 100;
+    return pageLimits.contains(v) ? v : 100;
+  }
+
+  Future<void> setPageLimit(int v) async {
+    await _prefs.setInt(_kPageLimit, v);
     notifyListeners();
-    await _prefs.setBool(_kBatch, value);
+  }
+
+  /// Planned: capture automatically when the page is steady. Off for now.
+  bool get autoCapture => _prefs.getBool(_kAutoCapture) ?? false;
+  Future<void> setAutoCapture(bool v) => _setBool(_kAutoCapture, v);
+
+  Future<void> _setBool(String key, bool v) async {
+    await _prefs.setBool(key, v);
+    notifyListeners();
+  }
+
+  Future<void> _setString(String key, String v) async {
+    await _prefs.setString(key, v);
+    notifyListeners();
   }
 
   ThemeMode get themeMode => _themeMode;
@@ -97,5 +136,9 @@ class SettingsScope extends InheritedNotifier<SettingsController> {
 
 extension SettingsContext on BuildContext {
   SettingsController get settings => SettingsScope.of(this);
+
+  /// Reads settings without listening (safe in initState and callbacks).
+  SettingsController get readSettings =>
+      getInheritedWidgetOfExactType<SettingsScope>()!.notifier!;
   AppStrings get s => SettingsScope.of(this).strings;
 }

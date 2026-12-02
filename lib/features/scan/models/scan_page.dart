@@ -71,7 +71,9 @@ List<double> rotateQuad(List<double> q, {required bool clockwise}) {
   final ordered = clockwise
       ? [r(bl), r(tl), r(tr), r(br)]
       : [r(tr), r(br), r(bl), r(tl)];
-  return [for (final o in ordered) ...[o.dx, o.dy]];
+  return [
+    for (final o in ordered) ...[o.dx, o.dy],
+  ];
 }
 
 /// True when the four points form a convex, non-degenerate quadrilateral

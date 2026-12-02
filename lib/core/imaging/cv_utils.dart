@@ -113,10 +113,20 @@ Uint8List sobel(Uint8List g, int w, int h) {
   for (var y = 1; y < h - 1; y++) {
     for (var x = 1; x < w - 1; x++) {
       final i = y * w + x;
-      final gx = -g[i - w - 1] - 2 * g[i - 1] - g[i + w - 1] +
-          g[i - w + 1] + 2 * g[i + 1] + g[i + w + 1];
-      final gy = -g[i - w - 1] - 2 * g[i - w] - g[i - w + 1] +
-          g[i + w - 1] + 2 * g[i + w] + g[i + w + 1];
+      final gx =
+          -g[i - w - 1] -
+          2 * g[i - 1] -
+          g[i + w - 1] +
+          g[i - w + 1] +
+          2 * g[i + 1] +
+          g[i + w + 1];
+      final gy =
+          -g[i - w - 1] -
+          2 * g[i - w] -
+          g[i - w + 1] +
+          g[i + w - 1] +
+          2 * g[i + w] +
+          g[i + w + 1];
       final m = (gx.abs() + gy.abs()) >> 2;
       out[i] = m > 255 ? 255 : m;
     }
@@ -151,8 +161,7 @@ Uint8List _morph(Uint8List m, int w, int h, int r, bool dilate) {
     for (var y = 0; y < h; y++) {
       final y0 = math.max(0, y - r), y1 = math.min(h - 1, y + r);
       final size = y1 - y0 + 1;
-      out[y * w + x] =
-          dilate ? (count > 0 ? 1 : 0) : (count == size ? 1 : 0);
+      out[y * w + x] = dilate ? (count > 0 ? 1 : 0) : (count == size ? 1 : 0);
       if (y + r + 1 < h) count += tmp[(y + r + 1) * w + x];
       if (y - r >= 0) count -= tmp[(y - r) * w + x];
     }
@@ -311,9 +320,11 @@ List<Pt> orderQuad(List<Pt> q) {
   final cx = q.fold(0.0, (s, p) => s + p.x) / 4;
   final cy = q.fold(0.0, (s, p) => s + p.y) / 4;
   final sorted = List.of(q)
-    ..sort((a, b) => math
-        .atan2(a.y - cy, a.x - cx)
-        .compareTo(math.atan2(b.y - cy, b.x - cx)));
+    ..sort(
+      (a, b) => math
+          .atan2(a.y - cy, a.x - cx)
+          .compareTo(math.atan2(b.y - cy, b.x - cx)),
+    );
   var start = 0;
   for (var i = 1; i < 4; i++) {
     if (sorted[i].x + sorted[i].y < sorted[start].x + sorted[start].y) {

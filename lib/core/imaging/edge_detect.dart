@@ -35,10 +35,16 @@ List<double>? detectDocumentInImage(img.Image image, {bool book = false}) {
   final longest = math.max(image.width, image.height);
   if (longest > _kWork) {
     small = image.width >= image.height
-        ? img.copyResize(image, width: _kWork,
-            interpolation: img.Interpolation.average)
-        : img.copyResize(image, height: _kWork,
-            interpolation: img.Interpolation.average);
+        ? img.copyResize(
+            image,
+            width: _kWork,
+            interpolation: img.Interpolation.average,
+          )
+        : img.copyResize(
+            image,
+            height: _kWork,
+            interpolation: img.Interpolation.average,
+          );
   }
   if (small.numChannels != 3 || small.format != img.Format.uint8) {
     small = small.convert(format: img.Format.uint8, numChannels: 3);
@@ -66,7 +72,8 @@ List<double>? detectDocumentInImage(img.Image image, {bool book = false}) {
   final bg = _borderColor(rgb, w, h);
   final dist = Uint8List(n);
   for (var i = 0, j = 0; i < n; i++, j += 3) {
-    final d = ((rgb[j] - bg[0]).abs() +
+    final d =
+        ((rgb[j] - bg[0]).abs() +
             (rgb[j + 1] - bg[1]).abs() +
             (rgb[j + 2] - bg[2]).abs()) ~/
         3;

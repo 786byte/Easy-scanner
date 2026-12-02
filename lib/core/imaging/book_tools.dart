@@ -10,8 +10,11 @@ import 'cv_utils.dart';
 double findSpine(img.Image spread) {
   final w0 = spread.width;
   final small = w0 > 600
-      ? img.copyResize(spread, width: 600,
-          interpolation: img.Interpolation.average)
+      ? img.copyResize(
+          spread,
+          width: 600,
+          interpolation: img.Interpolation.average,
+        )
       : spread;
   final w = small.width, h = small.height;
   final gray = rgbToGray(small.getBytes(order: img.ChannelOrder.rgb));
@@ -59,8 +62,12 @@ img.Image flattenPage(img.Image page) {
   if (w < 32 || h < 32) return page;
   final sw = math.min(w, 400);
   final sh = math.max(16, (h * sw / w).round());
-  final small = img.copyResize(page, width: sw, height: sh,
-      interpolation: img.Interpolation.average);
+  final small = img.copyResize(
+    page,
+    width: sw,
+    height: sh,
+    interpolation: img.Interpolation.average,
+  );
   final gray = boxBlur(
     rgbToGray(small.getBytes(order: img.ChannelOrder.rgb)),
     sw,
@@ -113,9 +120,7 @@ img.Image flattenPage(img.Image page) {
     final fx = (x * (sw - 1) / math.max(1, w - 1));
     final x0 = fx.floor(), x1 = math.min(sw - 1, x0 + 1);
     final f = fx - x0;
-    final tY = useTop
-        ? (topCurve[x0] * (1 - f) + topCurve[x1] * f) * sy
-        : 0.0;
+    final tY = useTop ? (topCurve[x0] * (1 - f) + topCurve[x1] * f) * sy : 0.0;
     final bY = useBot
         ? (botCurve[x0] * (1 - f) + botCurve[x1] * f) * sy
         : (h - 1).toDouble();

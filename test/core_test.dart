@@ -124,17 +124,32 @@ void main() {
 
   test('isValidQuad rejects folded and tiny shapes', () {
     expect(
-      isValidQuad(const [Offset(0, 0), Offset(1, 0), Offset(1, 1), Offset(0, 1)]),
+      isValidQuad(const [
+        Offset(0, 0),
+        Offset(1, 0),
+        Offset(1, 1),
+        Offset(0, 1),
+      ]),
       isTrue,
     );
     // Crossed (bow-tie)
     expect(
-      isValidQuad(const [Offset(0, 0), Offset(1, 1), Offset(1, 0), Offset(0, 1)]),
+      isValidQuad(const [
+        Offset(0, 0),
+        Offset(1, 1),
+        Offset(1, 0),
+        Offset(0, 1),
+      ]),
       isFalse,
     );
     // Degenerate
     expect(
-      isValidQuad(const [Offset(0, 0), Offset(0.01, 0), Offset(0.01, 0.01), Offset(0, 0.01)]),
+      isValidQuad(const [
+        Offset(0, 0),
+        Offset(0.01, 0),
+        Offset(0.01, 0.01),
+        Offset(0, 0.01),
+      ]),
       isFalse,
     );
   });
@@ -153,7 +168,12 @@ void main() {
     }
     final jpg = img.encodeJpg(im, quality: 95);
     for (final f in PageFilter.values) {
-      final r = processImageSync(srcJpg: jpg, rotation: 0, quad: null, filter: f);
+      final r = processImageSync(
+        srcJpg: jpg,
+        rotation: 0,
+        quad: null,
+        filter: f,
+      );
       expect(img.decodeJpg(r.jpg), isNotNull, reason: '$f');
       expect(r.thumb, isNotNull);
     }
