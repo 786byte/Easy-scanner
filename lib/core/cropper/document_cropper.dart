@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:isolate';
+
 import 'package:image/image.dart' as img;
 
 import '../imaging/edge_detect.dart';
@@ -39,4 +42,13 @@ class EdgeCropper extends DocumentCropper {
 
   @override
   List<double>? detect(img.Image image) => detectDocumentInImage(image);
+}
+
+/// Runs [kind] on an image file in a background isolate.
+Future<List<double>?> detectInFile(String path, CropperKind kind) {
+  return Isolate.run(() {
+    final image = img.decodeImage(File(path).readAsBytesSync());
+    if (image == null) return null;
+    return DocumentCropper.of(kind).detect(image);
+  });
 }

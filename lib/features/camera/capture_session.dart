@@ -1,215 +1,106 @@
-import 'dart:async';
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 
-import '../../core/cropper/document_cropper.dart';
-import '../../core/imaging/image_ops.dart';
-import 'capture_worker.dart';
+import '../document/scan_document.dart';
 
-typedef ShotProcessor = Future<ShotResult> Function(ShotJob job);
-
-enum ShotStatus { processing, ready, failed }
-
-/// One shutter press (or gallery image). A book shot becomes two pages.
-class CapturedShot {
-  CapturedShot(this.id, this.rawPath, this.expectedPages);
-
-  final int id;
-
-  /// Full-resolution file from the camera, used for the instant placeholder
-  /// thumbnail until the processed page is ready.
-  final String rawPath;
-  final int expectedPages;
-  ShotStatus status = ShotStatus.processing;
-  List<CapturedPage> pages = const [];
-
-  int get pageCount => switch (status) {
-    ShotStatus.ready => pages.length,
-    ShotStatus.processing => expectedPages,
-    ShotStatus.failed => 0,
-  };
-
-  String? get thumbPath => pages.isEmpty ? null : pages.first.thumbPath;
-}
-
-/// The batch being captured in the camera screen (provided with Provider).
-///
-/// Photos are handed to the background [ShotProcessor] immediately, so the
-/// shutter is free again right away. Pages only join the scan when the user
-/// taps Done; discarding deletes every file.
+/// The pages added since the camera was opened (badge, strip, discard).
+/// The pages themselves live in the [ScanDocument] and are processed by its
+/// worker pool as soon as they are added.
 class CaptureSession extends ChangeNotifier {
-  CaptureSession({
-    required this.outDir,
-    required ShotProcessor processor,
-    required this.cropper,
+  CaptureSession(
+    this.doc, {
     this.book = false,
     this.splitBook = true,
-    this.filter = PageFilter.original,
     this.pageLimit = 100,
-    this.existingPages = 0,
-  }) : _process = processor;
+  }) {
+    doc.addListener(_onDoc);
+  }
 
-  final String outDir;
-  final ShotProcessor _process;
+  final ScanDocument doc;
   final bool book;
   final bool splitBook;
-  final PageFilter filter;
   final int pageLimit;
 
-  /// Pages already in the scan (they count toward the limit).
-  final int existingPages;
-
-  /// Can change during the session (quick toggle in the camera).
-  CropperKind cropper;
-
-  final List<CapturedShot> shots = [];
-  final Map<int, Future<void>> _running = {};
-  final String _prefix = 'c${DateTime.now().microsecondsSinceEpoch}';
-  int _seq = 0;
-  int? _retakeId;
-  bool _disposed = false;
+  /// Pages captured in this camera session, in order.
+  final List<DocPage> pages = [];
+  DocPage? _retake;
 
   int get perShot => book && splitBook ? 2 : 1;
-  int get pageCount => shots.fold(0, (s, x) => s + x.pageCount);
-  int get processingCount =>
-      shots.where((s) => s.status == ShotStatus.processing).length;
-  bool get isEmpty => shots.isEmpty;
-  bool get hasReadyPages => shots.any((s) => s.status == ShotStatus.ready);
+  int get pageCount => pages.length;
+  bool get isEmpty => pages.isEmpty;
+  int get processingCount => pages.where((p) => p.busy).length;
+  DocPage? get last => pages.isEmpty ? null : pages.last;
 
-  /// Shot being retaken (the next photo replaces it), if any.
-  CapturedShot? get retakeTarget {
-    final id = _retakeId;
-    if (id == null) return null;
-    for (final s in shots) {
-      if (s.id == id) return s;
-    }
-    return null;
-  }
+  /// Page being retaken: the next photo replaces it.
+  DocPage? get retakeTarget => _retake;
 
-  int indexOf(CapturedShot shot) => shots.indexOf(shot);
-
-  /// File-name / page-id prefix of shot number [shotId].
-  String idPrefixFor(int shotId) => '${_prefix}_$shotId';
-
-  /// Whether [extraShots] more queued shots plus one more still fit.
+  /// Whether one more shot (plus [extraShots] queued ones) fits the limit.
   bool canCapture([int extraShots = 0]) {
-    if (retakeTarget != null) return true;
-    return existingPages + pageCount + (extraShots + 1) * perShot <= pageLimit;
+    if (_retake != null) return true;
+    return doc.pages.length + (extraShots + 1) * perShot <= pageLimit;
   }
 
-  /// Adds a photo and starts processing it in the background.
-  CapturedShot addPhoto(String rawPath, {bool deleteRaw = true}) {
-    final shot = CapturedShot(_seq++, rawPath, perShot);
-    final target = retakeTarget;
+  /// Adds a photo to the document (queued for processing right away).
+  List<DocPage> addPhoto(String rawPath, {bool priority = false}) {
+    final target = _retake;
     if (target != null) {
-      final i = shots.indexOf(target);
-      shots[i] = shot;
-      _deleteShot(target);
-      _retakeId = null;
-    } else {
-      shots.add(shot);
+      _retake = null;
+      final group = pages.where((p) => p.capture == target.capture).toList();
+      final at = pages.indexOf(group.first);
+      final created = doc.replaceCapture(target, rawPath);
+      pages
+        ..removeWhere(group.contains)
+        ..insertAll(at, created);
+      notifyListeners();
+      return created;
     }
-    _notify();
-    final job = ShotJob(
-      id: shot.id,
-      rawPath: rawPath,
-      outDir: outDir,
-      idPrefix: idPrefixFor(shot.id),
-      cropper: cropper,
-      filter: filter,
+    final created = doc.addCapture(
+      rawPath,
       book: book,
-      splitBook: splitBook,
-      deleteRaw: deleteRaw,
+      split: splitBook,
+      priority: priority,
     );
-    _running[shot.id] = _process(job).then((r) {
-      _running.remove(shot.id);
-      if (_disposed || !shots.contains(shot)) {
-        // Deleted (or session closed) while processing: clean up.
-        for (final p in r.pages) {
-          _deleteFiles(p.files);
-        }
-        return;
-      }
-      shot
-        ..pages = r.pages
-        ..status = r.ok && r.pages.isNotEmpty
-            ? ShotStatus.ready
-            : ShotStatus.failed;
-      _notify();
-    });
-    return shot;
+    pages.addAll(created);
+    notifyListeners();
+    return created;
   }
 
-  void remove(CapturedShot shot) {
-    if (!shots.remove(shot)) return;
-    if (_retakeId == shot.id) _retakeId = null;
-    _deleteShot(shot);
-    _notify();
+  /// Removes a page (and its partner page of a book spread).
+  void remove(DocPage page) {
+    final group = pages.where((p) => p.capture == page.capture).toList();
+    for (final p in group) {
+      doc.removePage(p);
+    }
+    pages.removeWhere(group.contains);
+    if (_retake != null && group.contains(_retake)) _retake = null;
+    notifyListeners();
   }
 
-  void startRetake(CapturedShot shot) {
-    _retakeId = shot.id;
-    _notify();
+  void startRetake(DocPage page) {
+    _retake = page;
+    notifyListeners();
   }
 
   void cancelRetake() {
-    _retakeId = null;
-    _notify();
+    _retake = null;
+    notifyListeners();
   }
 
-  /// Completes when every queued photo has been processed.
-  Future<void> waitIdle() async {
-    while (_running.isNotEmpty) {
-      await Future.wait(_running.values.toList());
-    }
-  }
-
-  /// Hands the finished pages over (in order) and forgets them, so their
-  /// files are NOT deleted when this session is disposed.
-  List<CapturedPage> takePages() {
-    final pages = [
-      for (final s in shots)
-        if (s.status == ShotStatus.ready) ...s.pages,
-    ];
-    for (final s in shots) {
-      if (s.status != ShotStatus.ready) _deleteShot(s);
-    }
-    shots.clear();
-    _notify();
-    return pages;
-  }
-
-  /// Deletes every captured file.
+  /// Deletes every page captured in this session.
   void discard() {
-    for (final s in shots) {
-      _deleteShot(s);
-    }
-    shots.clear();
-    _retakeId = null;
-    _notify();
-  }
-
-  void _deleteShot(CapturedShot s) {
-    _deleteFiles([s.rawPath]);
-    for (final p in s.pages) {
-      _deleteFiles(p.files);
+    for (final p in List.of(pages)) {
+      if (pages.contains(p)) remove(p);
     }
   }
 
-  void _deleteFiles(Iterable<String> paths) {
-    for (final p in paths.toSet()) {
-      File(p).delete().ignore();
-    }
-  }
-
-  void _notify() {
-    if (!_disposed) notifyListeners();
+  void _onDoc() {
+    // Pages deleted elsewhere (e.g. results grid) disappear here too.
+    pages.removeWhere((p) => p.removed);
+    notifyListeners();
   }
 
   @override
   void dispose() {
-    _disposed = true;
+    doc.removeListener(_onDoc);
     super.dispose();
   }
 }

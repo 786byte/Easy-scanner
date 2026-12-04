@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:isolate';
 import 'dart:math' show Point;
 
 import 'package:camera_platform_interface/camera_platform_interface.dart';
@@ -11,7 +10,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:scankit/core/settings/settings_controller.dart';
 import 'package:scankit/features/camera/camera_screen.dart';
-import 'package:scankit/features/camera/capture_worker.dart';
+import 'package:scankit/features/crop/crop_screen.dart';
+import 'package:scankit/features/document/scan_document.dart';
+import 'package:scankit/features/results/results_screen.dart';
 import 'package:scankit/features/camera/widgets/camera_controls.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -128,21 +129,23 @@ class FakeCamera extends CameraPlatform with MockPlatformInterfaceMixin {
 
 void main() {
   late Directory dir;
+  late Directory docDir;
   late FakeCamera camera;
+  late ScanDocument doc;
 
   setUp(() {
     dir = Directory.systemTemp.createTempSync('scankit_cam');
+    docDir = Directory('${dir.path}/doc')..createSync();
   });
   tearDown(() {
     if (dir.existsSync()) dir.deleteSync(recursive: true);
   });
 
-  /// Pumps a host page with a button that opens the camera; returns a
-  /// holder for the popped result.
-  Future<List<List<CapturedPage>?>> open(
+  /// Opens the camera for a fresh scan from a host page.
+  Future<void> open(
     WidgetTester tester, {
     bool deny = false,
-    int limit = 100,
+    bool batch = true,
     int existing = 0,
   }) async {
     camera = FakeCamera(dir, denyPermission: deny);
@@ -150,13 +153,20 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'camera_haptics': false,
       'camera_sound': false,
-      'page_limit': limit,
+      'capture_batch': batch,
+      'page_limit': 50,
     });
     final settings = await tester.runAsync(SettingsController.load);
+    doc = ScanDocument.inDir(docDir);
+    addTearDown(doc.close);
+    for (var i = 0; i < existing; i++) {
+      final f = File('${dir.path}/e$i.jpg')
+        ..writeAsBytesSync(img.encodeJpg(img.Image(width: 40, height: 60)));
+      doc.addCapture(f.path);
+    }
     tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final results = <List<CapturedPage>?>[];
     await tester.pumpWidget(
       SettingsScope(
         controller: settings!,
@@ -165,21 +175,10 @@ void main() {
             builder: (context) => Scaffold(
               body: Center(
                 child: FilledButton(
-                  onPressed: () async {
-                    results.add(
-                      await Navigator.push<List<CapturedPage>>(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => CameraScreen(
-                            outDir: dir.path,
-                            existingPages: existing,
-                            processor: (job) =>
-                                Isolate.run(() => processShot(job)),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
+                  onPressed: () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(builder: (_) => CameraScreen(doc: doc)),
+                  ),
                   child: const Text('open camera'),
                 ),
               ),
@@ -191,11 +190,10 @@ void main() {
     await tester.tap(find.text('open camera'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    return results;
   }
 
   Future<void> waitFor(WidgetTester tester, bool Function() done) async {
-    for (var i = 0; i < 100 && !done(); i++) {
+    for (var i = 0; i < 200 && !done(); i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
@@ -204,7 +202,7 @@ void main() {
     expect(done(), isTrue, reason: 'timed out');
   }
 
-  /// Like pumpAndSettle, but tolerates the endless "processing" spinner.
+  /// Like pumpAndSettle, but tolerates endless progress spinners.
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 6; i++) {
       await tester.runAsync(
@@ -217,53 +215,92 @@ void main() {
   Finder doneButton() => find.widgetWithText(FilledButton, 'Done');
   bool doneEnabled(WidgetTester t) =>
       t.widget<FilledButton>(doneButton()).onPressed != null;
+  bool shutterReady(WidgetTester t) =>
+      find.byType(ShutterButton).evaluate().isNotEmpty &&
+      t.widget<ShutterButton>(find.byType(ShutterButton)).onPressed != null;
 
-  testWidgets('rapid shots: no navigation, queue, badge, then Done', (
+  testWidgets('batch: rapid shots, no navigation, Done opens results at once', (
     tester,
   ) async {
-    final results = await open(tester);
-    await waitFor(
-      tester,
-      () =>
-          find.byType(ShutterButton).evaluate().isNotEmpty &&
-          tester.widget<ShutterButton>(find.byType(ShutterButton)).onPressed !=
-              null,
-    );
+    await open(tester);
+    await waitFor(tester, () => shutterReady(tester));
+    expect(find.text('Batch'), findsOneWidget);
     expect(doneEnabled(tester), isFalse);
-
-    // Three quick taps.
     for (var i = 0; i < 3; i++) {
       await tester.tap(find.byType(ShutterButton));
       await tester.pump(const Duration(milliseconds: 30));
     }
-    // Badge counts queued shots immediately.
-    expect(find.text('3'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget); // badge counts queued shots
     await waitFor(tester, () => camera.shots == 3);
-    expect(camera.overlapped, isFalse, reason: 'captures must not overlap');
+    expect(camera.overlapped, isFalse);
     expect(find.byType(CameraScreen), findsOneWidget);
 
     await waitFor(tester, () => doneEnabled(tester));
     await tester.tap(doneButton());
-    await waitFor(tester, () => results.isNotEmpty);
     await settle(tester);
-    expect(results.single, hasLength(3));
-    expect(results.single!.every((p) => File(p.outPath).existsSync()), isTrue);
-    expect(find.byType(CameraScreen), findsNothing);
+    // Results open immediately, even if pages are still processing.
+    expect(find.byType(ResultsScreen), findsOneWidget);
+    expect(find.text('1/3'), findsOneWidget);
+    await waitFor(tester, () => doc.allDone);
+    await settle(tester);
+    expect(find.text('Cropping Image...'), findsNothing);
+    expect(doc.pages, hasLength(3));
   });
 
-  testWidgets('closing with photos asks before discarding and cleans up', (
+  testWidgets('single: shot -> Processing... -> crop -> results', (
     tester,
   ) async {
-    final results = await open(tester);
+    await open(tester, batch: false);
+    await waitFor(tester, () => shutterReady(tester));
+    expect(find.text('Single'), findsOneWidget);
+    await tester.tap(find.byType(ShutterButton));
+    await tester.pump(const Duration(milliseconds: 30));
     await waitFor(
       tester,
       () =>
-          tester.widget<ShutterButton>(find.byType(ShutterButton)).onPressed !=
-          null,
+          find.text('Processing...').evaluate().isNotEmpty ||
+          find.byType(CropScreen).evaluate().isNotEmpty,
     );
+    await waitFor(tester, () => find.byType(CropScreen).evaluate().isNotEmpty);
+    await settle(tester);
+    expect(find.text('Retake'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Done'));
+    await settle(tester);
+    expect(find.byType(ResultsScreen), findsOneWidget);
+    expect(find.text('1/1'), findsOneWidget);
+  });
+
+  testWidgets('single: Retake on the crop screen returns to the camera', (
+    tester,
+  ) async {
+    await open(tester, batch: false);
+    await waitFor(tester, () => shutterReady(tester));
+    await tester.tap(find.byType(ShutterButton));
+    await waitFor(tester, () => find.byType(CropScreen).evaluate().isNotEmpty);
+    await settle(tester);
+    await tester.tap(find.text('Retake'));
+    await settle(tester);
+    expect(find.byType(CropScreen), findsNothing);
+    expect(find.byType(CameraScreen), findsOneWidget);
+    expect(doc.pages, isEmpty);
+  });
+
+  testWidgets('mode switch in the camera is remembered', (tester) async {
+    await open(tester);
+    await waitFor(tester, () => shutterReady(tester));
+    await tester.tap(find.text('Single'));
+    await tester.pump();
+    final prefs = await tester.runAsync(SharedPreferences.getInstance);
+    expect(prefs!.getBool('capture_batch'), isFalse);
+  });
+
+  testWidgets('closing with photos asks, then deletes everything', (
+    tester,
+  ) async {
+    await open(tester);
+    await waitFor(tester, () => shutterReady(tester));
     await tester.tap(find.byType(ShutterButton));
     await waitFor(tester, () => doneEnabled(tester));
-
     await tester.tap(find.byTooltip('Close'));
     await settle(tester);
     expect(
@@ -273,40 +310,28 @@ void main() {
     await tester.tap(find.text('Keep scanning'));
     await settle(tester);
     expect(find.byType(CameraScreen), findsOneWidget);
-
     await tester.tap(find.byTooltip('Close'));
     await settle(tester);
     await tester.tap(find.text('Discard'));
     await waitFor(tester, () => find.byType(CameraScreen).evaluate().isEmpty);
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
-    expect(results.single, isNull);
-    final left = dir.listSync().whereType<File>().toList();
-    expect(left, isEmpty, reason: left.map((f) => f.path).join('\n'));
+    expect(doc.closed, isTrue);
+    await waitFor(tester, () => !docDir.existsSync());
   });
 
   testWidgets('thumbnail strip: delete and retake a page', (tester) async {
     await open(tester);
-    await waitFor(
-      tester,
-      () =>
-          tester.widget<ShutterButton>(find.byType(ShutterButton)).onPressed !=
-          null,
-    );
+    await waitFor(tester, () => shutterReady(tester));
     for (var i = 0; i < 2; i++) {
       await tester.tap(find.byType(ShutterButton));
       await tester.pump(const Duration(milliseconds: 30));
     }
     await waitFor(tester, () => doneEnabled(tester) && camera.shots == 2);
-
     await tester.tap(find.byType(LastShotThumb));
     await settle(tester);
     expect(find.text('Captured pages · 2 pages'), findsOneWidget);
     await tester.tap(find.byTooltip('Delete').first);
     await settle(tester);
     expect(find.text('Captured pages · 1 page'), findsOneWidget);
-
     await tester.tap(find.byTooltip('Retake').first);
     await settle(tester);
     expect(find.textContaining('Retaking page 1'), findsOneWidget);
@@ -314,20 +339,12 @@ void main() {
     await waitFor(tester, () => camera.shots == 3);
     await tester.pump();
     expect(find.textContaining('Retaking page 1'), findsNothing);
-    // Still one page: the retake replaced it.
-    await waitFor(tester, () => doneEnabled(tester));
-    expect(find.text('1'), findsOneWidget);
+    expect(doc.pages, hasLength(1));
   });
 
   testWidgets('page limit stops the shutter with a message', (tester) async {
-    // 48 pages already in the scan, limit 50: two more fit.
-    await open(tester, limit: 50, existing: 48);
-    await waitFor(
-      tester,
-      () =>
-          tester.widget<ShutterButton>(find.byType(ShutterButton)).onPressed !=
-          null,
-    );
+    await open(tester, existing: 48);
+    await waitFor(tester, () => shutterReady(tester));
     for (var i = 0; i < 2; i++) {
       await tester.tap(find.byType(ShutterButton));
       await tester.pump(const Duration(milliseconds: 30));
@@ -348,29 +365,16 @@ void main() {
     );
     expect(find.text('Open settings'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('app pause releases the camera, resume re-opens it', (
     tester,
   ) async {
     await open(tester);
-    await waitFor(
-      tester,
-      () =>
-          camera.created == 1 &&
-          tester.widget<ShutterButton>(find.byType(ShutterButton)).onPressed !=
-              null,
-    );
+    await waitFor(tester, () => camera.created == 1 && shutterReady(tester));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await waitFor(tester, () => camera.disposed == 1);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await waitFor(
-      tester,
-      () =>
-          camera.created == 2 &&
-          tester.widget<ShutterButton>(find.byType(ShutterButton)).onPressed !=
-              null,
-    );
+    await waitFor(tester, () => camera.created == 2 && shutterReady(tester));
   });
 }

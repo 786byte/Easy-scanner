@@ -5,7 +5,7 @@ import 'package:image/image.dart' as img;
 import 'package:scankit/core/imaging/image_ops.dart';
 import 'package:scankit/core/pdf/pdf_builder.dart';
 import 'package:scankit/core/storage/file_store.dart';
-import 'package:scankit/features/scan/models/scan_page.dart';
+import 'package:scankit/core/imaging/quad.dart';
 
 /// 200x100 image: left half red, right half blue.
 Uint8List _testJpg() {

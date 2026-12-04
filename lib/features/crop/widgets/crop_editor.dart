@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:material_ui/material_ui.dart';
 
-import '../models/scan_page.dart';
+import '../../../core/imaging/quad.dart';
 
 /// Shows an image with a 4-corner crop frame. Corners are dragged with a
 /// magnifier for precision. Corner positions are normalized (0..1) in the

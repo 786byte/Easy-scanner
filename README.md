@@ -21,7 +21,11 @@ No login · No ads · No cloud · No storage permission.
 | 1.1 | **Brighten** filter + **Magic color**, brightness/contrast sliders, apply to all pages | ✅ |
 | 1.1 | **Auto page size**: paper-shaped pages become exact A4 (or Legal) sheets | ✅ |
 | 1.3 | **In-app batch camera** (Scan + Book scan): live preview, tap the shutter many times, no confirm screen; flash, grid, tap-to-focus, last-shot strip with delete/retake, page limit; processing in a background isolate | ✅ |
-| 1.3 | Batch edit screen (section 4), settings polish (section 5) | ⏳ next |
+| 1.4 | **Single / Batch** capture. Batch: shutter returns instantly, pages queued. Single: Processing… → crop → results | ✅ |
+| 1.4 | **Processing queue**: 2 worker isolates; page states queued / processing / done / failed; EXIF fix, preview copy, auto-crop, filter, finger cleanup | ✅ |
+| 1.4 | **Results carousel** (1/N): live "Cropping Image…", Retake · Rotate · Filter · Crop · Save, filter strip (Original, Magic Color, Enhance, No Shadow, B&W) + Apply to all, hold-to-Compare, All-pages grid (reorder/delete) | ✅ |
+| 1.4 | Full-res originals kept; previews on screen; full-res (≤3500 px) render only at export | ✅ |
+| next | Book mode (Single/Double, spine guide), finger-removal banner + FingerRemover interface | ⏳ |
 | 2 | Merge, Split, Compress, Reorder/Rotate/Delete pages, N-up, Manual layout, Page zoom | ⏳ next |
 | 3 | PDF → JPG/PNG, OCR | ⏳ later |
 
@@ -75,16 +79,19 @@ lib/
     imaging/cv_utils.dart      # blur, Otsu, morphology, components, hull...
     cropper/                   # pluggable page detector interface
     platform/native_bridge.dart # keep screen on, shutter sound, app settings
+    pipeline/                  # worker pool + page jobs (prepare / render)
     pdf/pdf_builder.dart       # JPEG pages -> PDF (no re-encoding)
     storage/file_store.dart    # app library, share, open, Save-as
     l10n/strings.dart          # English + Bangla strings
     settings/                  # theme + language, persisted
     theme/ widgets/
   features/
-    camera/        # in-app batch camera: screen, capture session, worker isolate, widgets
+    camera/        # in-app camera (Single/Batch), capture session, widgets
+    document/      # ScanDocument: pages, states, queue, export; scan entry points
+    results/       # results carousel, filter strip, all-pages grid
+    crop/          # crop screen + 4-corner crop widget
     home/          # tool grid + recent PDFs
-    scan/          # session (page list), page editor, crop widget, save sheet
-    image_to_pdf/  # reuses the scan flow, starting from the gallery
+    scan/          # save-as-PDF sheet
     result/        # "PDF ready" screen
     files/         # My PDFs list and file actions
     settings/  coming_soon/
@@ -99,10 +106,14 @@ test/              # image processing, PDF and UI tests
   CameraX). The gallery is the system photo picker and export uses the Storage
   Access Framework. Plugin-added microphone, storage, media and network
   permissions are stripped in the manifest.
-* **Smooth batch capture:** shots are queued (the camera takes one at a time)
-  and a long-lived worker isolate saves, downsizes, auto-crops and renders each
-  photo, so the shutter is ready again immediately. The camera is released when
-  the app is paused and re-opened on resume.
+* **Processing pipeline** (`core/pipeline/`): a `WorkerPool` of 2 long-lived
+  isolates with a FIFO queue (priority for the page on screen, stale jobs
+  skipped, paused in the background, 1 worker under memory pressure).
+  `ScanDocument` (`features/document/`) tracks each page's state and files.
+* **Quality:** the camera original is never modified. Screens use ~1100 px
+  previews; changing a filter re-renders from the preview, and Save renders
+  every page once from the original (capped at 3500 px ≈ 300 dpi A4).
+* The camera is released when the app is paused and re-opened on resume.
 * **Pluggable auto-crop:** `core/cropper/document_cropper.dart`. Add a new
   `DocumentCropper` + `CropperKind` to swap in a better detector later.
 * Keep-screen-on, shutter sound and "open app settings" are a few lines of

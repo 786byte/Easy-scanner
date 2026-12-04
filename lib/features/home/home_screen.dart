@@ -9,8 +9,8 @@ import '../../core/storage/file_store.dart';
 import '../coming_soon/coming_soon_screen.dart';
 import '../files/my_files_screen.dart';
 import '../files/pdf_file_tile.dart';
-import '../image_to_pdf/image_to_pdf_screen.dart';
-import '../scan/scan_session_screen.dart';
+import '../../app.dart' show routeObserver;
+import '../document/scan_flow.dart';
 import '../settings/settings_sheet.dart';
 import 'tool_tile.dart';
 
@@ -21,8 +21,25 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with RouteAware {
   late Future<List<File>> _recent = FileStore.listPdfs();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute) routeObserver.subscribe(this, route);
+  }
+
+  @override
+  void dispose() {
+    routeObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  /// Back on the home screen (e.g. after saving a scan): refresh the list.
+  @override
+  void didPopNext() => _reload();
 
   @override
   void initState() {
@@ -38,9 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (lost.isEmpty || !mounted) return;
       final files = lost.files ?? [];
       if (files.isEmpty) return;
-      await _push(
-        ScanSessionScreen(initialPaths: files.map((f) => f.path).toList()),
-      );
+      await ScanFlow.images(context, paths: [for (final f in files) f.path]);
     } catch (_) {}
   }
 
@@ -60,21 +75,21 @@ class _HomeScreenState extends State<HomeScreen> {
       title: s.toolScan,
       subtitle: s.toolScanDesc,
       color: const Color(0xFF00897B),
-      onTap: () => _push(const ScanSessionScreen(start: ScanStart.camera)),
+      onTap: () => ScanFlow.camera(context),
     ),
     ToolInfo(
       icon: Icons.auto_stories_outlined,
       title: s.toolBook,
       subtitle: s.toolBookDesc,
       color: const Color(0xFF5E35B1),
-      onTap: () => _push(const ScanSessionScreen(book: true)),
+      onTap: () => ScanFlow.camera(context, book: true),
     ),
     ToolInfo(
       icon: Icons.image_outlined,
       title: s.toolImageToPdf,
       subtitle: s.toolImageToPdfDesc,
       color: const Color(0xFF3949AB),
-      onTap: () => _push(const ImageToPdfScreen()),
+      onTap: () => ScanFlow.images(context),
     ),
     _soon(
       Icons.merge_type,

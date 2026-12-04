@@ -13,8 +13,10 @@ import 'finger_removal.dart';
 /// Every public entry point runs in a background isolate so the UI never
 /// freezes.
 
-/// enhance = "Magic color", brighten = "Lighten" (whitens the paper).
-enum PageFilter { original, enhance, brighten, grayscale, bw }
+/// UI names: enhance = "Magic Color", brighten = "No Shadow" (whitens the
+/// paper, removes shadows), crisp = "Enhance" (gentle contrast + sharpen).
+/// New values are only ever appended (indices are stored).
+enum PageFilter { original, enhance, brighten, grayscale, bw, crisp }
 
 /// Longest side of the stored working image. ~190 dpi on an A4 page:
 /// sharp text, small files, modest memory use on low-end phones.
@@ -114,8 +116,51 @@ ProcessedImage processImageSync({
   int quality = 88,
   bool withThumb = true,
 }) {
-  var image = img.decodeJpg(srcJpg);
+  final image = img.decodeJpg(srcJpg);
   if (image == null) throw const FormatException('Corrupt image');
+  return processDecoded(
+    image,
+    rotation: rotation,
+    quad: quad,
+    filter: filter,
+    brightness: brightness,
+    contrast: contrast,
+    removeHands: removeHands,
+    flatten: flatten,
+    quality: quality,
+    withThumb: withThumb,
+  );
+}
+
+/// Decodes any supported image (camera JPEG, gallery PNG...), applies its
+/// EXIF orientation and limits the longest side to [maxSide].
+img.Image decodeOriginal(Uint8List bytes, {int maxSide = 3500}) {
+  var image = img.decodeImage(bytes);
+  if (image == null) {
+    throw const FormatException('Unsupported or corrupt image');
+  }
+  image = img.bakeOrientation(image);
+  image = _toRgb8(image);
+  return _limit(image, maxSide);
+}
+
+/// Downscaled copy (for previews), keeping the aspect ratio.
+img.Image limitSize(img.Image image, int maxSide) => _limit(image, maxSide);
+
+/// Rotate, perspective-crop, flatten, clean fingers, filter and adjust an
+/// already decoded image.
+ProcessedImage processDecoded(
+  img.Image image, {
+  required int rotation,
+  required List<double>? quad,
+  required PageFilter filter,
+  int brightness = 0,
+  int contrast = 0,
+  bool removeHands = false,
+  bool flatten = false,
+  int quality = 88,
+  bool withThumb = true,
+}) {
   image = _toRgb8(image);
   final r = ((rotation % 360) + 360) % 360;
   if (r != 0) image = img.copyRotate(image, angle: r);
@@ -266,6 +311,8 @@ void applyFilter(img.Image image, PageFilter filter, {int brightness = 0}) {
       _enhance(b, w, h);
     case PageFilter.brighten:
       _brighten(b, w, h);
+    case PageFilter.crisp:
+      _crisp(b, w, h);
   }
   // getBytes returns the image's own buffer for RGB8 images, but write
   // back explicitly in case a copy was returned.
@@ -482,8 +529,12 @@ Future<SpreadAnalysis> analyzeSpread(Uint8List previewJpg) =>
     Isolate.run(() => analyzeSpreadSync(previewJpg));
 
 SpreadAnalysis analyzeSpreadSync(Uint8List previewJpg) {
-  var image = img.decodeJpg(previewJpg);
+  final image = img.decodeJpg(previewJpg);
   if (image == null) throw const FormatException('Corrupt image');
+  return analyzeSpreadImage(image);
+}
+
+SpreadAnalysis analyzeSpreadImage(img.Image image) {
   image = _toRgb8(image);
   final found = detectDocumentInImage(image, book: true);
   final quad = found ?? const [0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0];
@@ -499,4 +550,34 @@ SpreadAnalysis analyzeSpreadSync(Uint8List previewJpg) {
   final right = [rt.x, rt.y, quad[2], quad[3], quad[4], quad[5], rb.x, rb.y];
   List<double> clamp(List<double> q) => [for (final v in q) v.clamp(0.0, 1.0)];
   return SpreadAnalysis(clamp(quad), clamp(left), clamp(right), found != null);
+}
+
+/// "Enhance": stretches contrast (1st..99th luminance percentile) and adds a
+/// light unsharp mask. Keeps colours natural; no shadow removal.
+void _crisp(Uint8List b, int w, int h) {
+  final lum = _luminance(b);
+  final hist = List<int>.filled(256, 0);
+  for (final v in lum) {
+    hist[v]++;
+  }
+  int pct(double f) {
+    final target = (lum.length * f).round();
+    var acc = 0;
+    for (var i = 0; i < 256; i++) {
+      acc += hist[i];
+      if (acc >= target) return i;
+    }
+    return 255;
+  }
+
+  final lo = pct(0.01), hi = math.max(pct(0.99), lo + 32);
+  final scale = 255.0 / (hi - lo);
+  final blur = boxBlur(lum, w, h, 1);
+  for (var i = 0, j = 0; i < lum.length; i++, j += 3) {
+    final detail = (lum[i] - blur[i]) * 0.8;
+    for (var c = 0; c < 3; c++) {
+      final v = (b[j + c] - lo) * scale + detail;
+      b[j + c] = v < 0 ? 0 : (v > 255 ? 255 : v.round());
+    }
+  }
 }

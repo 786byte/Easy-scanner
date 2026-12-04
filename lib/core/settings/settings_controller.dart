@@ -21,6 +21,7 @@ class SettingsController extends ChangeNotifier {
   static const _kSound = 'camera_sound';
   static const _kPageLimit = 'page_limit';
   static const _kAutoCapture = 'auto_capture';
+  static const _kBatchMode = 'capture_batch';
 
   /// Choices offered for the page limit.
   static const pageLimits = [50, 100, 200, 500];
@@ -61,6 +62,11 @@ class SettingsController extends ChangeNotifier {
   }
 
   Future<void> setFlashMode(String mode) => _setString(_kFlash, mode);
+
+  /// Batch (true): shutter returns instantly, pages are queued.
+  /// Single (false): each photo goes straight to the crop screen.
+  bool get batchMode => _prefs.getBool(_kBatchMode) ?? true;
+  Future<void> setBatchMode(bool v) => _setBool(_kBatchMode, v);
 
   bool get grid => _prefs.getBool(_kGrid) ?? false;
   Future<void> setGrid(bool v) => _setBool(_kGrid, v);

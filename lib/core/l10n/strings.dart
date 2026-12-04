@@ -107,6 +107,23 @@ class AppStrings {
     required this.sizeAuto,
     required this.bookHint,
     required this.reset,
+    required this.filterNoShadow,
+    required this.filterCrisp,
+    required this.captureSingle,
+    required this.captureBatch,
+    required this.processingOverlay,
+    required this.croppingImage,
+    required this.compare,
+    required this.originalLabel,
+    required this.allPages,
+    required this.addPage,
+    required this.retry,
+    required this.pageFailed,
+    required this.noPagesLeft,
+    required this.dragToReorder,
+    required this.pageOf,
+    required this.savingPage,
+    required this.skippedFailed,
     required this.flashOff,
     required this.flashAuto,
     required this.flashOn,
@@ -241,6 +258,23 @@ class AppStrings {
   final String sizeAuto;
   final String bookHint;
   final String reset;
+  final String filterNoShadow;
+  final String filterCrisp;
+  final String captureSingle;
+  final String captureBatch;
+  final String processingOverlay;
+  final String croppingImage;
+  final String compare;
+  final String originalLabel;
+  final String allPages;
+  final String addPage;
+  final String retry;
+  final String pageFailed;
+  final String noPagesLeft;
+  final String dragToReorder;
+  final String Function(int i, int n) pageOf;
+  final String Function(int i, int n) savingPage;
+  final String Function(int n) skippedFailed;
   final String flashOff;
   final String flashAuto;
   final String flashOn;
@@ -316,7 +350,7 @@ class AppStrings {
     filterOriginal: 'Original',
     filterGray: 'Grayscale',
     filterBw: 'B&W',
-    filterEnhance: 'Magic color',
+    filterEnhance: 'Magic Color',
     processing: 'Processing…',
     processingOf: (c, t) => 'Processing $c of $t…',
     creatingPdf: 'Creating PDF…',
@@ -377,6 +411,25 @@ class AppStrings {
     sizeAuto: 'Auto',
     bookHint: 'Open the book flat and capture both pages in one photo. ScanKit splits, flattens and cleans them.',
     reset: 'Reset',
+    filterNoShadow: 'No Shadow',
+    filterCrisp: 'Enhance',
+    captureSingle: 'Single',
+    captureBatch: 'Batch',
+    processingOverlay: 'Processing...',
+    croppingImage: 'Cropping Image...',
+    compare: 'Compare',
+    originalLabel: 'Original',
+    allPages: 'All pages',
+    addPage: 'Add page',
+    retry: 'Retry',
+    pageFailed: 'Could not process this page',
+    noPagesLeft: 'No pages. Add a page to continue.',
+    dragToReorder: 'Long-press and drag to reorder',
+    pageOf: (i, n) => '$i/$n',
+    savingPage: (i, n) => 'Saving page $i of $n…',
+    skippedFailed: (n) => n == 1
+        ? '1 page could not be processed and will be skipped.'
+        : '$n pages could not be processed and will be skipped.',
     flashOff: 'Flash off',
     flashAuto: 'Flash auto',
     flashOn: 'Flash on',
@@ -512,6 +565,23 @@ class AppStrings {
     sizeAuto: 'অটো',
     bookHint: 'বইটি খুলে সমান করে রাখুন এবং এক ছবিতে দুই পৃষ্ঠা তুলুন। ScanKit নিজে ভাগ করবে, সোজা করবে ও পরিষ্কার করবে।',
     reset: 'রিসেট',
+    filterNoShadow: 'ছায়াহীন',
+    filterCrisp: 'এনহ্যান্স',
+    captureSingle: 'একক',
+    captureBatch: 'ব্যাচ',
+    processingOverlay: 'প্রসেস হচ্ছে...',
+    croppingImage: 'ছবি ক্রপ হচ্ছে...',
+    compare: 'তুলনা',
+    originalLabel: 'আসল ছবি',
+    allPages: 'সব পৃষ্ঠা',
+    addPage: 'পৃষ্ঠা যোগ',
+    retry: 'আবার চেষ্টা',
+    pageFailed: 'এই পৃষ্ঠাটি প্রসেস করা যায়নি',
+    noPagesLeft: 'কোনো পৃষ্ঠা নেই। চালিয়ে যেতে পৃষ্ঠা যোগ করুন।',
+    dragToReorder: 'সাজাতে লং-প্রেস করে টানুন',
+    pageOf: (i, n) => '$i/$n',
+    savingPage: (i, n) => '$n এর মধ্যে $i নং পৃষ্ঠা সেভ হচ্ছে…',
+    skippedFailed: (n) => '$nটি পৃষ্ঠা প্রসেস করা যায়নি, সেগুলো বাদ যাবে।',
     flashOff: 'ফ্ল্যাশ বন্ধ',
     flashAuto: 'ফ্ল্যাশ অটো',
     flashOn: 'ফ্ল্যাশ চালু',

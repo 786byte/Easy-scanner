@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/settings/settings_controller.dart';
+import '../../document/scan_document.dart';
 import '../capture_session.dart';
 import 'camera_controls.dart';
 
@@ -25,7 +26,7 @@ class _CapturedStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.s;
     final session = context.watch<CaptureSession>();
-    final shots = session.shots;
+    final shots = session.pages;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(0, 0, 0, 16),
@@ -63,21 +64,13 @@ class _CapturedStrip extends StatelessWidget {
     );
   }
 
-  /// Page numbers of shot [i] ("3" or "5-6" for a book spread).
-  String _label(CaptureSession session, int i) {
-    var start = 1;
-    for (var k = 0; k < i; k++) {
-      start += session.shots[k].pageCount;
-    }
-    final n = session.shots[i].pageCount;
-    return n <= 1 ? '$start' : '$start-${start + n - 1}';
-  }
+  String _label(CaptureSession session, int i) => '${i + 1}';
 }
 
 class _ShotCard extends StatelessWidget {
   const _ShotCard({required this.shot, required this.label});
 
-  final CapturedShot shot;
+  final DocPage shot;
   final String label;
 
   @override
@@ -101,7 +94,7 @@ class _ShotCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   ShotImage(shot: shot, cacheWidth: 240),
-                  if (shot.status == ShotStatus.processing)
+                  if (shot.busy)
                     const ColoredBox(
                       color: Color(0x55000000),
                       child: Center(
@@ -115,7 +108,7 @@ class _ShotCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                  if (shot.status == ShotStatus.failed)
+                  if (shot.status == PageStatus.failed)
                     Tooltip(
                       message: s.shotFailed,
                       child: const ColoredBox(

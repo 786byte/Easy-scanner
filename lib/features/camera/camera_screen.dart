@@ -11,55 +11,48 @@ import '../../core/cropper/document_cropper.dart';
 import '../../core/l10n/strings.dart';
 import '../../core/platform/native_bridge.dart';
 import '../../core/settings/settings_controller.dart';
-import '../../core/widgets/busy.dart';
+import '../crop/crop_screen.dart';
+import '../document/scan_document.dart';
+import '../results/results_screen.dart';
 import 'capture_session.dart';
-import 'capture_worker.dart';
 import 'widgets/camera_controls.dart';
 import 'widgets/captured_strip.dart';
 
 enum _CamState { starting, ready, denied, busy, noCamera }
 
-/// In-app batch camera: open once, tap the shutter many times, tap Done.
+/// Why the camera was opened.
+enum CameraPurpose {
+  /// New scan from the home screen. Done opens the results screen.
+  fresh,
+
+  /// "Add page" from the results screen. Done returns there.
+  addMore,
+
+  /// Retake one page from the results screen: one shot replaces it.
+  retake,
+}
+
+/// In-app camera.
 ///
-/// Pops with the list of finished [CapturedPage]s (or null when closed).
+/// * Batch: the shutter returns instantly, pages are queued for background
+///   processing; tap Done when finished.
+/// * Single: after the shot a short "Processing..." overlay, then the crop
+///   screen, then the results screen.
 class CameraScreen extends StatefulWidget {
   const CameraScreen({
     super.key,
-    required this.outDir,
+    required this.doc,
     this.book = false,
     this.splitBook = true,
-    this.existingPages = 0,
-    this.processor,
+    this.purpose = CameraPurpose.fresh,
+    this.retakePage,
   });
 
-  /// Folder for processed files (the scan session folder).
-  final String outDir;
+  final ScanDocument doc;
   final bool book;
   final bool splitBook;
-  final int existingPages;
-
-  /// For tests: replaces the background worker isolate.
-  final ShotProcessor? processor;
-
-  static Future<List<CapturedPage>?> open(
-    BuildContext context, {
-    required String outDir,
-    bool book = false,
-    bool splitBook = true,
-    int existingPages = 0,
-  }) {
-    return Navigator.push<List<CapturedPage>>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => CameraScreen(
-          outDir: outDir,
-          book: book,
-          splitBook: splitBook,
-          existingPages: existingPages,
-        ),
-      ),
-    );
-  }
+  final CameraPurpose purpose;
+  final DocPage? retakePage;
 
   @override
   State<CameraScreen> createState() => _CameraScreenState();
@@ -74,7 +67,11 @@ class _CameraScreenState extends State<CameraScreen>
   List<CameraDescription>? _cameras;
 
   late final CaptureSession _session;
-  Future<CaptureWorker>? _worker;
+
+  /// Single mode: waiting for the shot to be processed before cropping.
+  bool _singleBusy = false;
+  bool get _batch =>
+      widget.purpose != CameraPurpose.retake && context.readSettings.batchMode;
 
   /// Shutter presses waiting for the camera to take them.
   int _queued = 0;
@@ -107,23 +104,20 @@ class _CameraScreenState extends State<CameraScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     final settings = context.readSettings;
+    widget.doc.cropper = settings.autoCrop
+        ? CropperKind.edges
+        : CropperKind.none;
     _session = CaptureSession(
-      outDir: widget.outDir,
-      processor: widget.processor ?? _processWithWorker,
-      cropper: settings.autoCrop ? CropperKind.edges : CropperKind.none,
+      widget.doc,
       book: widget.book,
       splitBook: widget.splitBook,
       pageLimit: settings.pageLimit,
-      existingPages: widget.existingPages,
     );
-    if (widget.processor == null) _worker = CaptureWorker.spawn();
+    if (widget.retakePage != null) _session.startRetake(widget.retakePage!);
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     NativeBridge.keepScreenOn(true);
     _initCamera();
   }
-
-  Future<ShotResult> _processWithWorker(ShotJob job) async =>
-      (await _worker!).process(job);
 
   @override
   void dispose() {
@@ -135,14 +129,11 @@ class _CameraScreenState extends State<CameraScreen>
     _fly.dispose();
     _focusAnim.dispose();
     _toastTimer?.cancel();
-    // Let queued photos finish (files are owned by whoever took the pages),
-    // then stop the worker.
-    final worker = _worker;
-    final session = _session;
-    session.waitIdle().whenComplete(() async {
-      (await worker)?.dispose();
-      session.dispose();
-    });
+    _session.dispose();
+    // A fresh scan that never reached the results screen owns the document.
+    if (widget.purpose == CameraPurpose.fresh && !_handedOver) {
+      widget.doc.close();
+    }
     SystemChrome.setPreferredOrientations(const []);
     NativeBridge.keepScreenOn(false);
     super.dispose();
@@ -261,8 +252,14 @@ class _CameraScreenState extends State<CameraScreen>
   // Capture
   // --------------------------------------------------------------------------
 
+  /// True once the document was passed on to the results screen.
+  bool _handedOver = false;
+
   void _onShutter() {
     final s = context.s;
+    if (_singleBusy) return;
+    // Single mode and retake: one shot at a time.
+    if (!_batch && (_queued > 0 || _capturing)) return;
     if (!_session.canCapture(_queued)) {
       _showToast(s.pageLimitReached(_session.pageLimit));
       return;
@@ -292,8 +289,19 @@ class _CameraScreenState extends State<CameraScreen>
         try {
           final file = await c.takePicture();
           if (!mounted) return;
-          _session.addPhoto(file.path);
-          _startFly(file.path);
+          final pages = _session.addPhoto(file.path, priority: !_batch);
+          if (widget.purpose == CameraPurpose.retake) {
+            _queued = 0;
+            Navigator.pop(context, true);
+            return;
+          }
+          if (_batch) {
+            _startFly(pages.first.capture.rawPath);
+          } else {
+            _queued = 0;
+            unawaited(_afterSingleShot(pages));
+            break;
+          }
         } on CameraException {
           if (mounted) _showToast(context.s.cameraBusy);
           _queued = 0;
@@ -304,6 +312,53 @@ class _CameraScreenState extends State<CameraScreen>
     } finally {
       _capturing = false;
       if (mounted) setState(() {});
+    }
+  }
+
+  /// Single mode: wait for processing, then crop, then results.
+  Future<void> _afterSingleShot(List<DocPage> pages) async {
+    setState(() => _singleBusy = true);
+    final page = pages.first;
+    while (mounted && page.busy && !page.removed) {
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    }
+    if (!mounted) return;
+    setState(() => _singleBusy = false);
+    if (page.status == PageStatus.failed) {
+      _showToast(context.s.shotFailed);
+      _session.remove(page);
+      return;
+    }
+    if (pages.length > 1) {
+      _finish(); // book spread: both pages go straight to the results
+      return;
+    }
+    final outcome = await CropScreen.open(
+      context,
+      widget.doc,
+      page,
+      singleShot: true,
+    );
+    if (!mounted) return;
+    if (outcome == CropOutcome.confirmed) {
+      _finish();
+    } else {
+      _session.remove(page); // retake (or back): drop it, stay in camera
+    }
+  }
+
+  /// Leaves the camera with the captured pages.
+  void _finish() {
+    if (widget.purpose == CameraPurpose.fresh) {
+      _handedOver = true;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => ResultsScreen(doc: widget.doc, book: widget.book),
+        ),
+      );
+    } else {
+      Navigator.pop(context, true);
     }
   }
 
@@ -373,7 +428,7 @@ class _CameraScreenState extends State<CameraScreen>
     final settings = context.readSettings;
     final on = !settings.autoCrop;
     await settings.setAutoCrop(on);
-    _session.cropper = on ? CropperKind.edges : CropperKind.none;
+    widget.doc.cropper = on ? CropperKind.edges : CropperKind.none;
     if (mounted) {
       _showToast(on ? context.s.autoCropOn : context.s.autoCropOff);
     }
@@ -411,22 +466,11 @@ class _CameraScreenState extends State<CameraScreen>
   // Leaving
   // --------------------------------------------------------------------------
 
-  Future<void> _done() async {
-    final s = context.s;
-    if (_session.processingCount > 0) {
-      await runBusy(context, s.finishing(_session.processingCount), (
-        msg,
-      ) async {
-        await _session.waitIdle();
-      });
-    }
-    if (!mounted) return;
-    final pages = _session.takePages();
-    if (pages.isEmpty) {
-      _showToast(s.shotFailed);
-      return;
-    }
-    Navigator.pop(context, pages);
+  /// Batch Done: go to the results right away; unfinished pages show
+  /// "Cropping Image..." there and update live.
+  void _done() {
+    if (_session.isEmpty) return;
+    _finish();
   }
 
   Future<void> _close() async {
@@ -454,9 +498,7 @@ class _CameraScreenState extends State<CameraScreen>
     );
     if (discard != true || !mounted) return;
     _queued = 0;
-    // Wait for in-flight work so its files can be deleted too.
-    await _session.waitIdle();
-    _session.discard();
+    _session.discard(); // the document cleans files of in-flight pages
     if (mounted) Navigator.pop(context);
   }
 
@@ -490,6 +532,7 @@ class _CameraScreenState extends State<CameraScreen>
                     child: _bottomBar(s, session),
                   ),
                   if (_flyPath != null) _flyingPhoto(),
+                  if (_singleBusy) _processingOverlay(s),
                   if (_toast != null) _toastView(),
                 ],
               ),
@@ -645,7 +688,7 @@ class _CameraScreenState extends State<CameraScreen>
                   children: [
                     Expanded(
                       child: Text(
-                        s.retakeBanner(_session.indexOf(retake) + 1),
+                        s.retakeBanner(widget.doc.pages.indexOf(retake) + 1),
                         style: const TextStyle(color: Colors.black),
                       ),
                     ),
@@ -663,9 +706,64 @@ class _CameraScreenState extends State<CameraScreen>
     );
   }
 
+  /// "Single | Batch" switch above the shutter.
+  Widget _modeSwitch(AppStrings s) {
+    final batch = context.settings.batchMode;
+    Widget option(String label, bool value) {
+      final selected = batch == value;
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _singleBusy
+            ? null
+            : () => context.readSettings.setBatchMode(value),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? Colors.amberAccent : Colors.white70,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              fontSize: 14,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          option(s.captureSingle, false),
+          option(s.captureBatch, true),
+        ],
+      ),
+    );
+  }
+
+  Widget _processingOverlay(AppStrings s) => Positioned.fill(
+    child: ColoredBox(
+      color: Colors.black54,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(color: Colors.white),
+            const SizedBox(height: 16),
+            Text(
+              s.processingOverlay,
+              style: const TextStyle(color: Colors.white, fontSize: 16),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
   Widget _bottomBar(AppStrings s, CaptureSession session) {
     final count = session.pageCount + _queued * session.perShot;
-    final last = session.shots.isEmpty ? null : session.shots.last;
+    final last = session.last;
     final canDone = session.pageCount > 0 && _queued == 0;
     final ready = _state == _CamState.ready;
     return DecoratedBox(
@@ -678,51 +776,57 @@ class _CameraScreenState extends State<CameraScreen>
       ),
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    CamIconButton(
-                      icon: Icons.photo_library_outlined,
-                      tooltip: s.gallery,
-                      onPressed: _importFromGallery,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.purpose != CameraPurpose.retake) _modeSwitch(s),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Row(
+                      children: [
+                        CamIconButton(
+                          icon: Icons.photo_library_outlined,
+                          tooltip: s.gallery,
+                          onPressed: _importFromGallery,
+                        ),
+                        const SizedBox(width: 12),
+                        LastShotThumb(
+                          key: _thumbKey,
+                          shot: last,
+                          count: count,
+                          pending: _queued > 0 || session.processingCount > 0,
+                          onTap: session.isEmpty
+                              ? null
+                              : () => showCapturedStrip(context, _session),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    LastShotThumb(
-                      key: _thumbKey,
-                      shot: last,
-                      count: count,
-                      pending: _queued > 0 || session.processingCount > 0,
-                      onTap: session.isEmpty
-                          ? null
-                          : () => showCapturedStrip(context, _session),
-                    ),
-                  ],
-                ),
-              ),
-              ShutterButton(
-                onPressed: ready ? _onShutter : null,
-                busy: _queued > 0,
-              ),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: FilledButton(
-                    onPressed: canDone ? _done : null,
-                    style: FilledButton.styleFrom(
-                      disabledBackgroundColor: Colors.white24,
-                      disabledForegroundColor: Colors.white54,
-                      minimumSize: const Size(72, 44),
-                    ),
-                    child: Text(s.done),
                   ),
-                ),
+                  ShutterButton(
+                    onPressed: ready ? _onShutter : null,
+                    busy: _queued > 0,
+                  ),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FilledButton(
+                        onPressed: canDone ? _done : null,
+                        style: FilledButton.styleFrom(
+                          disabledBackgroundColor: Colors.white24,
+                          disabledForegroundColor: Colors.white54,
+                          minimumSize: const Size(72, 44),
+                        ),
+                        child: Text(s.done),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

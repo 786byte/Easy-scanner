@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../capture_session.dart';
+import '../../document/scan_document.dart';
 
 /// Big round shutter. Shrinks briefly when pressed.
 class ShutterButton extends StatefulWidget {
@@ -84,7 +84,7 @@ class LastShotThumb extends StatelessWidget {
     required this.onTap,
   });
 
-  final CapturedShot? shot;
+  final DocPage? shot;
   final int count;
   final bool pending;
   final VoidCallback? onTap;
@@ -159,24 +159,24 @@ class LastShotThumb extends StatelessWidget {
   }
 }
 
-/// Processed thumbnail when ready, otherwise the raw photo (placeholder).
+/// Processed thumbnail when ready, otherwise the photo itself (instant
+/// placeholder).
 class ShotImage extends StatelessWidget {
   const ShotImage({super.key, required this.shot, this.cacheWidth = 200});
 
-  final CapturedShot shot;
+  final DocPage shot;
   final int cacheWidth;
 
   @override
   Widget build(BuildContext context) {
-    final processed = shot.thumbPath;
-    final path = processed ?? shot.rawPath;
+    final path = shot.thumbPath ?? shot.capture.rawPath;
     return Image.file(
       File(path),
       key: ValueKey(path),
       fit: BoxFit.cover,
       cacheWidth: cacheWidth,
       gaplessPlayback: true,
-      errorBuilder: (_, _, _) => shot.status == ShotStatus.failed
+      errorBuilder: (_, _, _) => shot.status == PageStatus.failed
           ? const Icon(Icons.error_outline, color: Colors.orangeAccent)
           : const SizedBox.shrink(),
     );
