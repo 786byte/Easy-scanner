@@ -11,6 +11,7 @@ import '../files/my_files_screen.dart';
 import '../files/pdf_file_tile.dart';
 import '../../app.dart' show routeObserver;
 import '../document/scan_flow.dart';
+import '../pdf_text/pdf_text_screen.dart';
 import '../settings/settings_sheet.dart';
 import 'tool_tile.dart';
 
@@ -90,6 +91,13 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
       subtitle: s.toolImageToPdfDesc,
       color: const Color(0xFF3949AB),
       onTap: () => ScanFlow.images(context),
+    ),
+    ToolInfo(
+      icon: Icons.text_snippet_outlined,
+      title: s.toolPdfText,
+      subtitle: s.toolPdfTextDesc,
+      color: const Color(0xFF00838F),
+      onTap: () => _push(const PdfTextScreen()),
     ),
     _soon(
       Icons.merge_type,

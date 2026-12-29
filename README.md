@@ -25,6 +25,8 @@ No login · No ads · No cloud · No storage permission.
 | 1.4 | **Processing queue**: 2 worker isolates; page states queued / processing / done / failed; EXIF fix, preview copy, auto-crop, filter, finger cleanup | ✅ |
 | 1.4 | **Results carousel** (1/N): live "Cropping Image…", Retake · Rotate · Filter · Crop · Save, filter strip (Original, Magic Color, Enhance, No Shadow, B&W) + Apply to all, hold-to-Compare, All-pages grid (reorder/delete) | ✅ |
 | 1.4 | Full-res originals kept; previews on screen; full-res (≤3500 px) render only at export | ✅ |
+| 1.5 | **PDF to Text / Markdown** (step 1): pre-check (clean Unicode / old Bijoy font / scanned), exact Bangla extraction, page range, background run with notification, .md + .txt next to the PDF | ✅ |
+| next | PDF to Text step 2: offline OCR for scanned and Bijoy PDFs |  ⏳ |
 | next | Book mode (Single/Double, spine guide), finger-removal banner + FingerRemover interface | ⏳ |
 | 2 | Merge, Split, Compress, Reorder/Rotate/Delete pages, N-up, Manual layout, Page zoom | ⏳ next |
 | 3 | PDF → JPG/PNG, OCR | ⏳ later |
@@ -80,6 +82,7 @@ lib/
     cropper/                   # pluggable page detector interface
     platform/native_bridge.dart # keep screen on, shutter sound, app settings
     pipeline/                  # worker pool + page jobs (prepare / render)
+    pdftext/                   # PDFium text reader, Bangla fixer, classifier, converter
     pdf/pdf_builder.dart       # JPEG pages -> PDF (no re-encoding)
     storage/file_store.dart    # app library, share, open, Save-as
     l10n/strings.dart          # English + Bangla strings
@@ -89,6 +92,7 @@ lib/
     camera/        # in-app camera (Single/Batch), capture session, widgets
     document/      # ScanDocument: pages, states, queue, export; scan entry points
     results/       # results carousel, filter strip, all-pages grid
+    pdf_text/      # PDF to Text screen, controller, output folders
     crop/          # crop screen + 4-corner crop widget
     home/          # tool grid + recent PDFs
     scan/          # save-as-PDF sheet
@@ -120,3 +124,17 @@ test/              # image processing, PDF and UI tests
   native code in `MainActivity.kt` (no extra plugins).
 * Pages are stored at up to 2200 px (about 190 dpi on A4) as JPEG and embedded
   into the PDF without re-encoding.
+
+## PDF to Text: how the Bangla stays correct
+
+* Text is read with PDFium (`pdfium_flutter`, FFI) by walking the page
+  objects in content order instead of PDFium's own text layer, which splits
+  Bangla words into syllables and duplicates reph clusters. `/ActualText`
+  spans are used once each; real space glyphs are kept.
+* Visual-order PDFs (pre-base ি ে ৈ before the consonant, reph after the
+  cluster) are detected from the first pages and reordered.
+* Output is Unicode NFC, with split conjuncts and spaces before vowel signs
+  repaired. Each page is written to disk as it is processed.
+* Files go next to the original PDF: through MediaStore for Download/ and
+  Documents/ (no permission needed), otherwise via a folder the user grants
+  once. A foreground service keeps long books running with the screen off.

@@ -107,6 +107,54 @@ class AppStrings {
     required this.sizeAuto,
     required this.bookHint,
     required this.reset,
+    required this.toolPdfText,
+    required this.toolPdfTextDesc,
+    required this.pdfFromPhone,
+    required this.pdfFromApp,
+    required this.pdfTextIntro,
+    required this.checkingPages,
+    required this.textIsClean,
+    required this.needsOcr,
+    required this.reasonLegacy,
+    required this.reasonPua,
+    required this.reasonFffd,
+    required this.reasonScanned,
+    required this.reasonMostlyImages,
+    required this.continueOcr,
+    required this.ocrComing,
+    required this.sampleLabel,
+    required this.orderFixedNote,
+    required this.pagesToConvert,
+    required this.allPagesOpt,
+    required this.rangeOpt,
+    required this.fromLabel,
+    required this.toLabel,
+    required this.saveTo,
+    required this.sameFolderAsPdf,
+    required this.chooseFolder,
+    required this.change,
+    required this.askFolderHint,
+    required this.appTextFolder,
+    required this.startConvert,
+    required this.backgroundNote,
+    required this.convertDone,
+    required this.convertFailed,
+    required this.pdfPassword,
+    required this.pdfDamaged,
+    required this.openMd,
+    required this.openTxt,
+    required this.convertAnother,
+    required this.stopConvertTitle,
+    required this.stopConvertMsg,
+    required this.stop,
+    required this.keepGoing,
+    required this.notifConverting,
+    required this.invalidRange,
+    required this.convertingPage,
+    required this.timeLeft,
+    required this.savedPages,
+    required this.stoppedAt,
+    required this.emptyPagesNote,
     required this.filterNoShadow,
     required this.filterCrisp,
     required this.captureSingle,
@@ -258,6 +306,54 @@ class AppStrings {
   final String sizeAuto;
   final String bookHint;
   final String reset;
+  final String toolPdfText;
+  final String toolPdfTextDesc;
+  final String pdfFromPhone;
+  final String pdfFromApp;
+  final String pdfTextIntro;
+  final String checkingPages;
+  final String textIsClean;
+  final String needsOcr;
+  final String reasonLegacy;
+  final String reasonPua;
+  final String reasonFffd;
+  final String reasonScanned;
+  final String reasonMostlyImages;
+  final String continueOcr;
+  final String ocrComing;
+  final String sampleLabel;
+  final String orderFixedNote;
+  final String pagesToConvert;
+  final String allPagesOpt;
+  final String rangeOpt;
+  final String fromLabel;
+  final String toLabel;
+  final String saveTo;
+  final String sameFolderAsPdf;
+  final String chooseFolder;
+  final String change;
+  final String askFolderHint;
+  final String appTextFolder;
+  final String startConvert;
+  final String backgroundNote;
+  final String convertDone;
+  final String convertFailed;
+  final String pdfPassword;
+  final String pdfDamaged;
+  final String openMd;
+  final String openTxt;
+  final String convertAnother;
+  final String stopConvertTitle;
+  final String stopConvertMsg;
+  final String stop;
+  final String keepGoing;
+  final String notifConverting;
+  final String Function(int) invalidRange;
+  final String Function(int, int) convertingPage;
+  final String Function(String) timeLeft;
+  final String Function(int) savedPages;
+  final String Function(int, int) stoppedAt;
+  final String Function(String) emptyPagesNote;
   final String filterNoShadow;
   final String filterCrisp;
   final String captureSingle;
@@ -411,6 +507,60 @@ class AppStrings {
     sizeAuto: 'Auto',
     bookHint: 'Open the book flat and capture both pages in one photo. ScanKit splits, flattens and cleans them.',
     reset: 'Reset',
+    toolPdfText: 'PDF to Text',
+    toolPdfTextDesc: 'Bangla & English · .md + .txt',
+    pdfFromPhone: 'Choose PDF from phone',
+    pdfFromApp: 'From ScanKit',
+    pdfTextIntro: 'Turn a PDF into editable text, fully offline. Pages are saved one by one, so big books are fine.',
+    checkingPages: 'Checking the first pages…',
+    textIsClean: 'Text is clean. Converting directly.',
+    needsOcr: 'This PDF needs OCR',
+    reasonLegacy: 'The text uses an old Bangla font (like Bijoy / SutonnyMJ). Copying it gives broken letters, so the pages must be read as pictures.',
+    reasonPua: 'The text uses unknown letter codes, so copying it gives wrong letters.',
+    reasonFffd: 'Many letters in the text are unreadable.',
+    reasonScanned:
+        'The pages are pictures (scanned). There is no text to copy.',
+    reasonMostlyImages: 'Most of the checked pages are pictures with no text.',
+    continueOcr: 'Continue with OCR',
+    ocrComing: 'OCR is coming in the next update. It will read Bangla and English from the page pictures, offline.',
+    sampleLabel: 'Sample from the first pages',
+    orderFixedNote:
+        'Bangla letter order in this PDF will be fixed automatically.',
+    pagesToConvert: 'Pages',
+    allPagesOpt: 'All',
+    rangeOpt: 'From – to',
+    fromLabel: 'From',
+    toLabel: 'To',
+    saveTo: 'Save to',
+    sameFolderAsPdf: 'Same folder as the PDF',
+    chooseFolder: 'Choose folder',
+    change: 'Change',
+    askFolderHint: 'Android will ask you once to allow this folder.',
+    appTextFolder: 'Documents › ScanKit',
+    startConvert: 'Convert',
+    backgroundNote: 'You can turn off the screen or leave the app. Progress is shown in the notification.',
+    convertDone: 'Done',
+    convertFailed: 'Conversion failed',
+    pdfPassword:
+        'This PDF is password protected. Password PDFs are not supported yet.',
+    pdfDamaged: 'This file is not a valid PDF or is damaged.',
+    openMd: 'Open .md',
+    openTxt: 'Open .txt',
+    convertAnother: 'Convert another PDF',
+    stopConvertTitle: 'Stop converting?',
+    stopConvertMsg: 'Pages finished so far stay saved.',
+    stop: 'Stop',
+    keepGoing: 'Keep going',
+    notifConverting: 'Converting PDF to text',
+    invalidRange: (n) => 'Enter pages from 1 to $n',
+    convertingPage: (i, n) => 'Page $i of $n',
+    timeLeft: (t) => 'About $t left',
+    savedPages: (n) => n == 1 ? 'Saved 1 page' : 'Saved $n pages',
+    stoppedAt: (a, b) => b < a
+        ? 'Stopped. No pages were saved.'
+        : 'Stopped. Pages $a–$b were saved.',
+    emptyPagesNote: (list) =>
+        'No text on pages $list (pictures?). OCR will be able to read these.',
     filterNoShadow: 'No Shadow',
     filterCrisp: 'Enhance',
     captureSingle: 'Single',
@@ -565,6 +715,59 @@ class AppStrings {
     sizeAuto: 'অটো',
     bookHint: 'বইটি খুলে সমান করে রাখুন এবং এক ছবিতে দুই পৃষ্ঠা তুলুন। ScanKit নিজে ভাগ করবে, সোজা করবে ও পরিষ্কার করবে।',
     reset: 'রিসেট',
+    toolPdfText: 'পিডিএফ থেকে টেক্সট',
+    toolPdfTextDesc: 'বাংলা ও ইংরেজি · .md + .txt',
+    pdfFromPhone: 'ফোন থেকে পিডিএফ বাছুন',
+    pdfFromApp: 'ScanKit থেকে',
+    pdfTextIntro: 'পিডিএফকে এডিটযোগ্য টেক্সটে রূপান্তর করুন, সম্পূর্ণ অফলাইনে। পৃষ্ঠা একটি একটি করে সেভ হয়, তাই বড় বইও সমস্যা নয়।',
+    checkingPages: 'প্রথম পৃষ্ঠাগুলো পরীক্ষা করা হচ্ছে…',
+    textIsClean: 'টেক্সট পরিষ্কার। সরাসরি রূপান্তর করা হবে।',
+    needsOcr: 'এই পিডিএফে OCR লাগবে',
+    reasonLegacy: 'লেখাটি পুরোনো বাংলা ফন্টে (যেমন বিজয় / SutonnyMJ)। কপি করলে অক্ষর ভেঙে যায়, তাই পৃষ্ঠাগুলো ছবি হিসেবে পড়তে হবে।',
+    reasonPua: 'লেখায় অজানা অক্ষর-কোড আছে, তাই কপি করলে ভুল অক্ষর আসে।',
+    reasonFffd: 'লেখার অনেক অক্ষর পড়া যায় না।',
+    reasonScanned: 'পৃষ্ঠাগুলো ছবি (স্ক্যান করা)। কপি করার মতো লেখা নেই।',
+    reasonMostlyImages: 'পরীক্ষা করা বেশিরভাগ পৃষ্ঠা লেখাহীন ছবি।',
+    continueOcr: 'OCR দিয়ে এগিয়ে যান',
+    ocrComing: 'OCR পরের আপডেটে আসছে। এটি অফলাইনে পৃষ্ঠার ছবি থেকে বাংলা ও ইংরেজি পড়বে।',
+    sampleLabel: 'প্রথম পৃষ্ঠাগুলো থেকে নমুনা',
+    orderFixedNote:
+        'এই পিডিএফের বাংলা অক্ষরের ক্রম স্বয়ংক্রিয়ভাবে ঠিক করা হবে।',
+    pagesToConvert: 'পৃষ্ঠা',
+    allPagesOpt: 'সব',
+    rangeOpt: 'থেকে – পর্যন্ত',
+    fromLabel: 'থেকে',
+    toLabel: 'পর্যন্ত',
+    saveTo: 'সেভ হবে',
+    sameFolderAsPdf: 'পিডিএফের একই ফোল্ডারে',
+    chooseFolder: 'ফোল্ডার বাছুন',
+    change: 'বদলান',
+    askFolderHint: 'এই ফোল্ডারের অনুমতি Android একবার চাইবে।',
+    appTextFolder: 'Documents › ScanKit',
+    startConvert: 'রূপান্তর শুরু',
+    backgroundNote: 'স্ক্রিন বন্ধ করতে বা অ্যাপ থেকে বের হতে পারেন। অগ্রগতি নোটিফিকেশনে দেখা যাবে।',
+    convertDone: 'সম্পন্ন',
+    convertFailed: 'রূপান্তর ব্যর্থ হয়েছে',
+    pdfPassword:
+        'এই পিডিএফে পাসওয়ার্ড আছে। পাসওয়ার্ড পিডিএফ এখনো সমর্থিত নয়।',
+    pdfDamaged: 'ফাইলটি সঠিক পিডিএফ নয় বা নষ্ট।',
+    openMd: '.md খুলুন',
+    openTxt: '.txt খুলুন',
+    convertAnother: 'আরেকটি পিডিএফ',
+    stopConvertTitle: 'রূপান্তর থামাবেন?',
+    stopConvertMsg: 'এ পর্যন্ত শেষ হওয়া পৃষ্ঠাগুলো সেভ থাকবে।',
+    stop: 'থামান',
+    keepGoing: 'চালিয়ে যান',
+    notifConverting: 'পিডিএফ থেকে টেক্সট হচ্ছে',
+    invalidRange: (n) => '১ থেকে $n এর মধ্যে পৃষ্ঠা দিন',
+    convertingPage: (i, n) => '$n এর মধ্যে $i নং পৃষ্ঠা',
+    timeLeft: (t) => 'আনুমানিক $t বাকি',
+    savedPages: (n) => '$nটি পৃষ্ঠা সেভ হয়েছে',
+    stoppedAt: (a, b) => b < a
+        ? 'থামানো হয়েছে। কোনো পৃষ্ঠা সেভ হয়নি।'
+        : 'থামানো হয়েছে। $a–$b পৃষ্ঠা সেভ হয়েছে।',
+    emptyPagesNote: (list) =>
+        '$list পৃষ্ঠায় লেখা নেই (ছবি?)। OCR এগুলো পড়তে পারবে।',
     filterNoShadow: 'ছায়াহীন',
     filterCrisp: 'এনহ্যান্স',
     captureSingle: 'একক',
