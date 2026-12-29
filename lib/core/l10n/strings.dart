@@ -107,6 +107,28 @@ class AppStrings {
     required this.sizeAuto,
     required this.bookHint,
     required this.reset,
+    required this.notifOcr,
+    required this.ocrModelsTitle,
+    required this.importModels,
+    required this.importModelsHint,
+    required this.modelsReadyLabel,
+    required this.startOcr,
+    required this.ocrSlowNote,
+    required this.resume,
+    required this.savePartial,
+    required this.lowConfTitle,
+    required this.allConfident,
+    required this.noInternet,
+    required this.downloadFailed,
+    required this.badModelFile,
+    required this.ocrFailedResumable,
+    required this.ocrModelsBody,
+    required this.downloadSizeBtn,
+    required this.smallerModels,
+    required this.downloadedOf,
+    required this.stillNeeded,
+    required this.pausedAt,
+    required this.unfinishedJob,
     required this.toolPdfText,
     required this.toolPdfTextDesc,
     required this.pdfFromPhone,
@@ -306,6 +328,28 @@ class AppStrings {
   final String sizeAuto;
   final String bookHint;
   final String reset;
+  final String notifOcr;
+  final String ocrModelsTitle;
+  final String importModels;
+  final String importModelsHint;
+  final String modelsReadyLabel;
+  final String startOcr;
+  final String ocrSlowNote;
+  final String resume;
+  final String savePartial;
+  final String lowConfTitle;
+  final String allConfident;
+  final String noInternet;
+  final String downloadFailed;
+  final String badModelFile;
+  final String ocrFailedResumable;
+  final String Function(String) ocrModelsBody;
+  final String Function(String) downloadSizeBtn;
+  final String Function(String) smallerModels;
+  final String Function(String, String) downloadedOf;
+  final String Function(String) stillNeeded;
+  final String Function(int, int) pausedAt;
+  final String Function(String, int, int) unfinishedJob;
   final String toolPdfText;
   final String toolPdfTextDesc;
   final String pdfFromPhone;
@@ -507,6 +551,32 @@ class AppStrings {
     sizeAuto: 'Auto',
     bookHint: 'Open the book flat and capture both pages in one photo. ScanKit splits, flattens and cleans them.',
     reset: 'Reset',
+    notifOcr: 'Reading PDF with OCR',
+    ocrModelsTitle: 'OCR models (one-time download)',
+    importModels: 'Import model files from phone',
+    importModelsHint: 'Pick ben.traineddata and eng.traineddata',
+    modelsReadyLabel: 'OCR models ready. Works offline.',
+    startOcr: 'Start OCR',
+    ocrSlowNote: 'OCR reads every page as a picture, so it is slow: roughly 10–30 seconds per page. It keeps running in the background, and continues where it stopped if the app closes.',
+    resume: 'Resume',
+    savePartial: 'Save pages done so far',
+    lowConfTitle: 'Low-confidence pages: please proofread',
+    allConfident: 'All pages were read with good confidence.',
+    noInternet: 'No internet connection. Connect once to download, or import the files.',
+    downloadFailed:
+        'Download failed. Try again; it continues where it stopped.',
+    badModelFile:
+        'That is not a valid model file (ben.traineddata / eng.traineddata).',
+    ocrFailedResumable: 'OCR stopped because of an error. Your finished pages are kept; tap Resume to try again.',
+    ocrModelsBody: (size) =>
+        'Bangla + English, best accuracy: $size. After this, OCR works offline.',
+    downloadSizeBtn: (size) => 'Download $size',
+    smallerModels: (size) => 'Smaller models ($size, less accurate)',
+    downloadedOf: (a, b) => '$a of $b',
+    stillNeeded: (langs) => 'Still needed: $langs',
+    pausedAt: (done, total) => 'Paused: $done of $total pages done.',
+    unfinishedJob: (name, done, total) =>
+        'Unfinished OCR: $name ($done of $total pages)',
     toolPdfText: 'PDF to Text',
     toolPdfTextDesc: 'Bangla & English · .md + .txt',
     pdfFromPhone: 'Choose PDF from phone',
@@ -715,6 +785,31 @@ class AppStrings {
     sizeAuto: 'অটো',
     bookHint: 'বইটি খুলে সমান করে রাখুন এবং এক ছবিতে দুই পৃষ্ঠা তুলুন। ScanKit নিজে ভাগ করবে, সোজা করবে ও পরিষ্কার করবে।',
     reset: 'রিসেট',
+    notifOcr: 'OCR দিয়ে পিডিএফ পড়া হচ্ছে',
+    ocrModelsTitle: 'OCR মডেল (একবার ডাউনলোড)',
+    importModels: 'ফোন থেকে মডেল ফাইল আনুন',
+    importModelsHint: 'ben.traineddata ও eng.traineddata বাছুন',
+    modelsReadyLabel: 'OCR মডেল প্রস্তুত। অফলাইনে চলবে।',
+    startOcr: 'OCR শুরু করুন',
+    ocrSlowNote: 'OCR প্রতিটি পৃষ্ঠা ছবি হিসেবে পড়ে, তাই সময় লাগে: প্রতি পৃষ্ঠায় মোটামুটি ১০–৩০ সেকেন্ড। এটি ব্যাকগ্রাউন্ডে চলতে থাকে, আর অ্যাপ বন্ধ হলে যেখানে থেমেছিল সেখান থেকে আবার চলে।',
+    resume: 'আবার চালু করুন',
+    savePartial: 'এ পর্যন্ত হওয়া পৃষ্ঠা সেভ করুন',
+    lowConfTitle: 'কম নিশ্চিত পৃষ্ঠা: একবার মিলিয়ে নিন',
+    allConfident: 'সব পৃষ্ঠা ভালো নিশ্চয়তায় পড়া হয়েছে।',
+    noInternet:
+        'ইন্টারনেট সংযোগ নেই। ডাউনলোডের জন্য একবার সংযোগ দিন, অথবা ফাইল আনুন।',
+    downloadFailed: 'ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন; যেখানে থেমেছিল সেখান থেকে চলবে।',
+    badModelFile: 'এটি সঠিক মডেল ফাইল নয় (ben.traineddata / eng.traineddata)।',
+    ocrFailedResumable: 'একটি সমস্যার কারণে OCR থেমে গেছে। শেষ হওয়া পৃষ্ঠাগুলো রাখা আছে; আবার চেষ্টা করতে "আবার চালু করুন" চাপুন।',
+    ocrModelsBody: (size) =>
+        'বাংলা + ইংরেজি, সর্বোচ্চ নির্ভুলতা: $size। এরপর OCR অফলাইনে চলবে।',
+    downloadSizeBtn: (size) => '$size ডাউনলোড করুন',
+    smallerModels: (size) => 'ছোট মডেল ($size, কম নির্ভুল)',
+    downloadedOf: (a, b) => '$b এর মধ্যে $a',
+    stillNeeded: (langs) => 'এখনো দরকার: $langs',
+    pausedAt: (done, total) => 'বিরতি: $total এর মধ্যে $done পৃষ্ঠা শেষ।',
+    unfinishedJob: (name, done, total) =>
+        'অসম্পূর্ণ OCR: $name ($total এর মধ্যে $done পৃষ্ঠা)',
     toolPdfText: 'পিডিএফ থেকে টেক্সট',
     toolPdfTextDesc: 'বাংলা ও ইংরেজি · .md + .txt',
     pdfFromPhone: 'ফোন থেকে পিডিএফ বাছুন',

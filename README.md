@@ -26,7 +26,7 @@ No login · No ads · No cloud · No storage permission.
 | 1.4 | **Results carousel** (1/N): live "Cropping Image…", Retake · Rotate · Filter · Crop · Save, filter strip (Original, Magic Color, Enhance, No Shadow, B&W) + Apply to all, hold-to-Compare, All-pages grid (reorder/delete) | ✅ |
 | 1.4 | Full-res originals kept; previews on screen; full-res (≤3500 px) render only at export | ✅ |
 | 1.5 | **PDF to Text / Markdown** (step 1): pre-check (clean Unicode / old Bijoy font / scanned), exact Bangla extraction, page range, background run with notification, .md + .txt next to the PDF | ✅ |
-| next | PDF to Text step 2: offline OCR for scanned and Bijoy PDFs |  ⏳ |
+| 1.6 | **PDF to Text step 2: offline OCR** (Tesseract 5.5.1, ben+eng): one-time model download (best 25.2 MB / fast 4.7 MB, resumable) or import from phone; 300 DPI render + grayscale/deskew/contrast; per-page confidence and a low-confidence list; resumable after close/crash | ✅ |
 | next | Book mode (Single/Double, spine guide), finger-removal banner + FingerRemover interface | ⏳ |
 | 2 | Merge, Split, Compress, Reorder/Rotate/Delete pages, N-up, Manual layout, Page zoom | ⏳ next |
 | 3 | PDF → JPG/PNG, OCR | ⏳ later |
@@ -83,6 +83,7 @@ lib/
     platform/native_bridge.dart # keep screen on, shutter sound, app settings
     pipeline/                  # worker pool + page jobs (prepare / render)
     pdftext/                   # PDFium text reader, Bangla fixer, classifier, converter
+    ocr/                       # OCR models (download/import), engine bridge, resumable jobs
     pdf/pdf_builder.dart       # JPEG pages -> PDF (no re-encoding)
     storage/file_store.dart    # app library, share, open, Save-as
     l10n/strings.dart          # English + Bangla strings
@@ -138,3 +139,18 @@ test/              # image processing, PDF and UI tests
 * Files go next to the original PDF: through MediaStore for Download/ and
   Documents/ (no permission needed), otherwise via a folder the user grants
   once. A foreground service keeps long books running with the screen off.
+
+## PDF to Text: OCR (step 2)
+
+* Engine: Tesseract 5.5.1 + Leptonica (`android/app/libs`, ARM only), called
+  from `OcrEngine.kt`. Each page is rendered at ~300 DPI with Android's
+  PdfRenderer, converted to grayscale, deskewed and background/contrast
+  normalised, then read with the LSTM models `ben+eng`.
+* Models are not bundled: they are downloaded once from tesseract-ocr's
+  `tessdata_best` (25.2 MB, default) or `tessdata_fast` (4.7 MB), with
+  resume, or imported from the phone. The INTERNET permission is used only
+  for this download; OCR itself is offline.
+* Jobs are saved after every page in app storage (`ocr_jobs/`): closing the
+  app or a crash loses at most the page being read. The .md/.txt files are
+  written from the saved pages when the job finishes (or "Save pages done so
+  far"). Pages below 70% confidence are listed for proofreading.

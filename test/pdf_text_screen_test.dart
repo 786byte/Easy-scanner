@@ -21,7 +21,11 @@ class FakePlatform extends PdfTextPlatform {
   void Function()? onCancel;
 
   @override
-  Future<LocatedSink> createSink(OutputTarget target, String name, String mime) {
+  Future<LocatedSink> createSink(
+    OutputTarget target,
+    String name,
+    String mime,
+  ) {
     final label = switch (target) {
       SharedFolderTarget(:final label) => label,
       LocalFolderTarget(:final label) => label,
@@ -39,14 +43,23 @@ class FakePlatform extends PdfTextPlatform {
 
   @override
   Future<bool> startBackground(
-      String title, String text, String cancel, void Function() onCancel) async {
+    String title,
+    String text,
+    String cancel,
+    void Function() onCancel,
+  ) async {
     calls.add('start');
     this.onCancel = onCancel;
     return true;
   }
 
   @override
-  Future<void> updateBackground(String title, String text, int p, int max) async {
+  Future<void> updateBackground(
+    String title,
+    String text,
+    int p,
+    int max,
+  ) async {
     calls.add('update $p/$max');
   }
 
@@ -75,7 +88,9 @@ void main() {
 
   Future<void> wait(WidgetTester t, bool Function() done) async {
     for (var i = 0; i < 200 && !done(); i++) {
-      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
       await t.pump(const Duration(milliseconds: 30));
     }
     expect(done(), isTrue, reason: 'timed out');
@@ -87,10 +102,12 @@ void main() {
     t.view.physicalSize = const Size(420, 1400);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(SettingsScope(
-      controller: settings!,
-      child: MaterialApp(home: PdfTextScreen(controller: c)),
-    ));
+    await t.pumpWidget(
+      SettingsScope(
+        controller: settings!,
+        child: MaterialApp(home: PdfTextScreen(controller: c)),
+      ),
+    );
     await t.runAsync(() => c.load(src));
     await t.pump();
   }
@@ -107,7 +124,10 @@ void main() {
   testWidgets('clean PDF: converts all pages into .md and .txt', (t) async {
     await pump(
       t,
-      src('bangla_unicode', folder: {'kind': 'mediastore', 'label': 'Download/Books'}),
+      src(
+        'bangla_unicode',
+        folder: {'kind': 'mediastore', 'label': 'Download/Books'},
+      ),
     );
     expect(find.text('Text is clean. Converting directly.'), findsOneWidget);
     expect(find.textContaining('আমি বাংলায় গান গাই।'), findsOneWidget);
@@ -121,9 +141,11 @@ void main() {
     expect(find.text('Saved 7 pages'), findsOneWidget);
     expect(find.text('Open .md'), findsOneWidget);
 
-    final md = File('${root.path}/Download/Books/bangla_unicode.md').readAsStringSync();
+    final md = File('${root.path}/Download/Books/bangla_unicode.md')
+        .readAsStringSync();
     expect('## Page '.allMatches(md).length, 7);
-    final txt = File('${root.path}/Download/Books/bangla_unicode.txt').readAsStringSync();
+    final txt = File('${root.path}/Download/Books/bangla_unicode.txt')
+        .readAsStringSync();
     expect(txt, contains('আমি বাংলায় গান গাই।'));
     expect(txt, unorm.nfc(txt));
     expect(platform.calls.first, 'start');
@@ -132,15 +154,22 @@ void main() {
   });
 
   testWidgets('page range: validation and partial conversion', (t) async {
-    await pump(t, src('bangla_unicode', folder: {'kind': 'mediastore', 'label': 'Out'}));
+    await pump(
+      t,
+      src('bangla_unicode', folder: {'kind': 'mediastore', 'label': 'Out'}),
+    );
     await t.tap(find.text('From – to'));
     await t.pump();
     await t.enterText(find.widgetWithText(TextField, 'From'), '5');
     await t.enterText(find.widgetWithText(TextField, 'To'), '2');
     await t.pump();
     expect(find.text('Enter pages from 1 to 7'), findsOneWidget);
-    expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Convert')).onPressed,
-        isNull);
+    expect(
+      t
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Convert'))
+          .onPressed,
+      isNull,
+    );
     await t.enterText(find.widgetWithText(TextField, 'From'), '2');
     await t.enterText(find.widgetWithText(TextField, 'To'), '3');
     await t.pump();
@@ -160,9 +189,12 @@ void main() {
     expect(find.text('This PDF needs OCR'), findsOneWidget);
     expect(find.textContaining('old Bangla font'), findsOneWidget);
     expect(find.text('Convert'), findsNothing);
+    // Step 2: OCR setup opens, offering the one-time model download.
     await t.tap(find.text('Continue with OCR'));
-    await t.pumpAndSettle();
-    expect(find.textContaining('OCR is coming in the next update'), findsOneWidget);
+    await wait(t, () => c.stage == PdfTextStage.ocrSetup);
+    await t.pump();
+    expect(find.text('OCR models (one-time download)'), findsOneWidget);
+    expect(find.text('Download 25.2 MB'), findsOneWidget);
   });
 
   testWidgets('scanned PDF: needs OCR', (t) async {
@@ -174,18 +206,26 @@ void main() {
   testWidgets('damaged file shows a clear message', (t) async {
     final bad = File('${root.path}/bad.pdf')..writeAsStringSync('nope');
     await pump(t, PdfTextSource(path: bad.path, name: 'bad.pdf', size: 4));
-    expect(find.text('This file is not a valid PDF or is damaged.'), findsOneWidget);
+    expect(
+      find.text('This file is not a valid PDF or is damaged.'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('PDF folder without access: asks once at its location',
-      (t) async {
+  testWidgets('PDF folder without access: asks once at its location', (
+    t,
+  ) async {
     await pump(t, src('english', uri: 'content://x/english.pdf'));
-    expect(find.text('Android will ask you once to allow this folder.'),
-        findsOneWidget);
+    expect(
+      find.text('Android will ask you once to allow this folder.'),
+      findsOneWidget,
+    );
     // User cancels the system folder prompt: nothing is converted.
     platform.folderToPick = null;
     await t.tap(find.text('Convert'));
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
     await t.pump();
     expect(platform.lastInitialUri, 'content://x/english.pdf');
     expect(c.stage, PdfTextStage.checked);
@@ -196,9 +236,11 @@ void main() {
     expect(File('${root.path}/Docs/english.txt').existsSync(), isTrue);
   });
 
-  testWidgets('cancel from the notification keeps finished pages',
-      (t) async {
-    await pump(t, src('bangla_unicode', folder: {'kind': 'mediastore', 'label': 'C'}));
+  testWidgets('cancel from the notification keeps finished pages', (t) async {
+    await pump(
+      t,
+      src('bangla_unicode', folder: {'kind': 'mediastore', 'label': 'C'}),
+    );
     await t.tap(find.text('Convert'));
     await wait(t, () => (c.progress?.done ?? 0) >= 1);
     platform.onCancel!();
@@ -209,14 +251,19 @@ void main() {
   });
 
   testWidgets('choosing another PDF closes the old one', (t) async {
-    await pump(t, PdfTextSource(
-      path: '$fx/english.pdf',
-      name: 'english.pdf',
-      size: 1,
-      isCacheCopy: true,
-    ));
+    await pump(
+      t,
+      PdfTextSource(
+        path: '$fx/english.pdf',
+        name: 'english.pdf',
+        size: 1,
+        isCacheCopy: true,
+      ),
+    );
     await t.tap(find.text('Change').first);
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
     await t.pump();
     expect(c.stage, PdfTextStage.pick);
     expect(platform.calls, contains('delete'));

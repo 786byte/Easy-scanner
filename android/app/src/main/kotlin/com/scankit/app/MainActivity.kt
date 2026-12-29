@@ -46,6 +46,7 @@ class MainActivity : FlutterActivity() {
 
     private var shutter: MediaActionSound? = null
     private var channel: MethodChannel? = null
+    private var ocr: OcrEngine? = null
     private val pending = HashMap<Int, MethodChannel.Result>()
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -56,6 +57,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "scankit/native")
             .also { it.setMethodCallHandler(::onCall) }
+        ocr = OcrEngine(flutterEngine.dartExecutor.binaryMessenger)
         ExportService.onCancel = {
             main.post { channel?.invokeMethod("exportCancel", null) }
         }
@@ -481,6 +483,8 @@ class MainActivity : FlutterActivity() {
         shutter?.release()
         shutter = null
         ExportService.onCancel = null
+        ocr?.dispose()
+        ocr = null
         super.onDestroy()
     }
 }

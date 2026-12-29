@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_filex/open_filex.dart';
 
 import '../../core/l10n/strings.dart';
+import '../../core/ocr/ocr_job.dart';
+import '../../core/ocr/ocr_models.dart';
 import '../../core/pdftext/pdf_classifier.dart';
 import '../../core/pdftext/pdfium_text_reader.dart';
 import '../../core/platform/native_bridge.dart';
@@ -29,6 +31,12 @@ class _PdfTextScreenState extends State<PdfTextScreen> {
   late final PdfTextController c = widget.controller ?? PdfTextController();
   final _from = TextEditingController();
   final _to = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    c.init();
+  }
 
   @override
   void dispose() {
@@ -124,20 +132,26 @@ class _PdfTextScreenState extends State<PdfTextScreen> {
     if (!started && mounted) showSnack(context, context.s.askFolderHint);
   }
 
-  Future<void> _ocr() => showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      icon: const Icon(Icons.document_scanner_outlined),
-      title: Text(context.s.comingSoonTitle),
-      content: Text(context.s.ocrComing),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: Text(context.s.done),
-        ),
-      ],
-    ),
-  );
+  Future<void> _ocr() async {
+    await c.startOcrSetup();
+    _syncRangeFields();
+  }
+
+  Future<void> _startOcr() async {
+    final started = await c.startOcr(context.s);
+    if (!started && mounted) showSnack(context, context.s.askFolderHint);
+  }
+
+  String _mb(int bytes) => '${(bytes / 1048576).toStringAsFixed(1)} MB';
+
+  String _modelErrorText(AppStrings s, Object e) {
+    final msg = '$e';
+    if (msg.contains('No internet')) return s.noInternet;
+    if (msg.contains('not a valid') || msg.contains('no model')) {
+      return s.badModelFile;
+    }
+    return s.downloadFailed;
+  }
 
   Future<void> _leave() async {
     if (!c.isRunning) {
@@ -197,7 +211,10 @@ class _PdfTextScreenState extends State<PdfTextScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
               children: [
-                if (c.stage == PdfTextStage.pick) ..._pickSection(s),
+                if (c.stage == PdfTextStage.pick) ...[
+                  for (final job in c.pendingJobs) _pendingJobCard(s, job),
+                  ..._pickSection(s),
+                ],
                 if (c.source != null) _sourceCard(s),
                 if (c.stage == PdfTextStage.checking) _checkingCard(s),
                 if (c.stage == PdfTextStage.error) _errorCard(s),
@@ -219,7 +236,31 @@ class _PdfTextScreenState extends State<PdfTextScreen> {
                     label: Text(s.startConvert),
                   ),
                 ],
+                if (c.stage == PdfTextStage.ocrSetup) ...[
+                  if (!c.modelsReady) _modelsCard(s),
+                  if (c.modelsReady) ...[
+                    _modelsReadyRow(s),
+                    if (c.ocrJob == null) ...[_rangeCard(s), _targetCard(s)],
+                    const SizedBox(height: 12),
+                    Text(
+                      s.ocrSlowNote,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                      onPressed: c.canStartOcr || c.ocrJob != null
+                          ? _startOcr
+                          : null,
+                      icon: const Icon(Icons.document_scanner_outlined),
+                      label: Text(c.ocrJob == null ? s.startOcr : s.resume),
+                    ),
+                  ],
+                ],
                 if (c.stage == PdfTextStage.running) _progressCard(s),
+                if (c.stage == PdfTextStage.paused) _pausedCard(s),
                 if (c.stage == PdfTextStage.finished) _doneCard(s),
               ],
             ),
@@ -388,7 +429,7 @@ class _PdfTextScreenState extends State<PdfTextScreen> {
               ),
             ),
           ],
-          if (!good) ...[
+          if (!good && c.stage == PdfTextStage.checked) ...[
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: _ocr,
@@ -525,6 +566,28 @@ class _PdfTextScreenState extends State<PdfTextScreen> {
   Widget _doneCard(AppStrings s) {
     final r = c.result;
     final scheme = Theme.of(context).colorScheme;
+    if (r == null && c.ocrJob != null) {
+      return _card(
+        color: scheme.errorContainer,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(s.ocrFailedResumable),
+            if (c.runError != null)
+              Text(
+                '${c.runError}',
+                maxLines: 3,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: () => c.resume(c.ocrJob!, s),
+              child: Text(s.resume),
+            ),
+          ],
+        ),
+      );
+    }
     if (r == null || (c.runError != null && r.pagesWritten == 0)) {
       return _card(
         color: scheme.errorContainer,
@@ -562,10 +625,11 @@ class _PdfTextScreenState extends State<PdfTextScreen> {
               ),
             ],
           ),
-          if (r.emptyPages.isNotEmpty) ...[
+          if (r.emptyPages.isNotEmpty && !c.ocrMode) ...[
             const SizedBox(height: 8),
             Text(s.emptyPagesNote(formatPageList(r.emptyPages))),
           ],
+          if (c.ocrMode) ..._confidenceSummary(s, r.lowConfidence),
           const SizedBox(height: 12),
           for (final (sink, mime, label) in [
             (c.mdSink, 'text/markdown', s.openMd),
@@ -590,5 +654,183 @@ class _PdfTextScreenState extends State<PdfTextScreen> {
         ],
       ),
     );
+  }
+
+  // ----------------------------------------------------------------------
+  // OCR widgets
+  // ----------------------------------------------------------------------
+
+  Widget _pendingJobCard(AppStrings s, OcrJob job) => _card(
+    color: Theme.of(context).colorScheme.secondaryContainer,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.history),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                s.unfinishedJob(job.sourceName, job.doneCount, job.total),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            TextButton(
+              onPressed: () => c.discardJob(job),
+              child: Text(s.discard),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: () => c.resume(job, s),
+              child: Text(s.resume),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _modelsCard(AppStrings s) {
+    final best = downloadSize(OcrModelSet.best);
+    final fast = downloadSize(OcrModelSet.fast);
+    final p = c.modelProgress;
+    return _card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            s.ocrModelsTitle,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 6),
+          Text(s.ocrModelsBody(_mb(best))),
+          const SizedBox(height: 12),
+          if (p != null) ...[
+            LinearProgressIndicator(value: p.$2 == 0 ? null : p.$1 / p.$2),
+            const SizedBox(height: 6),
+            Text(s.downloadedOf(_mb(p.$1), _mb(p.$2))),
+            const SizedBox(height: 6),
+            OutlinedButton(onPressed: c.cancelDownload, child: Text(s.cancel)),
+          ] else ...[
+            FilledButton.icon(
+              onPressed: () => c.downloadModels(OcrModelSet.best),
+              icon: const Icon(Icons.download),
+              label: Text(s.downloadSizeBtn(_mb(best))),
+            ),
+            TextButton(
+              onPressed: () => c.downloadModels(OcrModelSet.fast),
+              child: Text(s.smallerModels(_mb(fast))),
+            ),
+            const Divider(),
+            OutlinedButton.icon(
+              onPressed: c.importModels,
+              icon: const Icon(Icons.file_open_outlined),
+              label: Text(s.importModels),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              s.importModelsHint,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            FutureBuilder<List<String>>(
+              future: c.missingModels(),
+              builder: (context, snap) {
+                final missing = snap.data ?? const <String>[];
+                if (missing.isEmpty || missing.length == 2) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    s.stillNeeded(
+                      missing.map((l) => '$l.traineddata').join(', '),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                );
+              },
+            ),
+          ],
+          if (c.modelError != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _modelErrorText(s, c.modelError!),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _modelsReadyRow(AppStrings s) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Row(
+      children: [
+        Icon(Icons.check_circle, color: Colors.green.shade600, size: 20),
+        const SizedBox(width: 8),
+        Expanded(child: Text(s.modelsReadyLabel)),
+      ],
+    ),
+  );
+
+  Widget _pausedCard(AppStrings s) {
+    final job = c.ocrJob;
+    return _card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            job == null ? s.stop : s.pausedAt(job.doneCount, job.total),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          if (job != null) ...[
+            FilledButton(
+              onPressed: () => c.resume(job, s),
+              child: Text(s.resume),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: job.doneCount == 0 ? null : c.savePartial,
+              child: Text(s.savePartial),
+            ),
+            TextButton(
+              onPressed: () => c.discardJob(job),
+              child: Text(s.discard),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _confidenceSummary(AppStrings s, Map<int, int> low) {
+    if (low.isEmpty) {
+      return [const SizedBox(height: 8), Text(s.allConfident)];
+    }
+    final pages = low.keys.toList()..sort();
+    return [
+      const SizedBox(height: 12),
+      Text(s.lowConfTitle, style: Theme.of(context).textTheme.titleSmall),
+      const SizedBox(height: 6),
+      Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final p in pages)
+            Chip(
+              visualDensity: VisualDensity.compact,
+              label: Text('${s.page(p)} · ${low[p]}%'),
+            ),
+        ],
+      ),
+    ];
   }
 }

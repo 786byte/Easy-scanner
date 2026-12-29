@@ -11,6 +11,7 @@ class PageTextResult {
     required this.pageNumber,
     required this.text,
     required this.visibleChars,
+    this.confidence,
   });
 
   /// 1-based.
@@ -20,8 +21,17 @@ class PageTextResult {
   final String text;
   final int visibleChars;
 
-  bool get isEmpty => visibleChars < 3;
+  /// OCR mean confidence 0-100 (null for text read directly from the PDF).
+  final int? confidence;
+
+  bool get isEmpty => visibleChars == 0;
+
+  bool get isLowConfidence =>
+      confidence != null && !isEmpty && confidence! < kLowConfidence;
 }
+
+/// OCR pages below this mean confidence are listed for proofreading.
+const kLowConfidence = 70;
 
 /// Where page text comes from. Step 1 has the direct PDF text layer;
 /// Step 2 adds OCR behind the same interface.

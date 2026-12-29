@@ -55,6 +55,7 @@ class ConversionProgress {
     required this.total,
     required this.page,
     required this.elapsed,
+    this.doneThisRun,
   });
 
   final int done;
@@ -62,13 +63,19 @@ class ConversionProgress {
 
   /// Last page written (1-based).
   final int page;
+
+  /// Time spent in this run (after a resume: since the resume).
   final Duration elapsed;
+
+  /// Pages finished in this run (null: same as [done]).
+  final int? doneThisRun;
 
   double get fraction => total == 0 ? 0 : done / total;
 
   Duration? get remaining {
-    if (done == 0) return null;
-    final per = elapsed.inMilliseconds / done;
+    final n = doneThisRun ?? done;
+    if (n == 0) return null;
+    final per = elapsed.inMilliseconds / n;
     return Duration(milliseconds: (per * (total - done)).round());
   }
 }
@@ -83,6 +90,7 @@ class ConversionResult {
     required this.mdName,
     required this.txtName,
     this.error,
+    this.lowConfidence = const {},
   });
 
   final int firstPage;
@@ -97,6 +105,9 @@ class ConversionResult {
   final String mdName;
   final String txtName;
   final Object? error;
+
+  /// OCR pages to proofread: page number -> confidence (0-100).
+  final Map<int, int> lowConfidence;
 
   bool get ok => error == null && !cancelled;
 }
@@ -190,6 +201,11 @@ String markdownPage(PageTextResult page, {required bool first}) {
   final sb = StringBuffer();
   if (!first) sb.write('---\n\n');
   sb.write('## Page ${page.pageNumber}\n\n');
+  if (page.isLowConfidence) {
+    sb.write(
+      '*[OCR confidence ${page.confidence}%: please proofread this page.]*\n\n',
+    );
+  }
   if (page.isEmpty) {
     sb.write(
       '*[No text on this page. It may be an image; OCR can read it.]*\n\n',
