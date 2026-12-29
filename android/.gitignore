@@ -16,3 +16,4 @@ key.properties
 # Public development signing key (see app/build.gradle.kts)
 !app/scankit-dev.jks
 /.kotlin/
+/build/
