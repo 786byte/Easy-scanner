@@ -44,6 +44,9 @@ dependencies:
   open_filex: ^5.0.0
   camera: ^0.12.2
   provider: ^6.1.5+1
+  pdfium_flutter: ^0.4.4
+  unorm_dart: ^0.3.4
+  ffi: ^2.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
